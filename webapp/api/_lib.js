@@ -1,0 +1,39 @@
+import { neon } from '@neondatabase/serverless';
+import crypto from 'node:crypto';
+
+export function db() {
+  if (!process.env.DATABASE_URL) throw Object.assign(new Error('DATABASE_URL is not set'), { status: 503 });
+  return neon(process.env.DATABASE_URL);
+}
+
+function same(a, b) {
+  const x = Buffer.from(String(a || '')), y = Buffer.from(String(b || ''));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+
+export function isAdmin(req) {
+  const pw = process.env.ADMIN_PASSWORD;
+  return !!pw && same(req.headers['x-admin-password'], pw);
+}
+
+export function testCodeOk(code) {
+  const c = process.env.TEST_CODE;
+  return !!c && same(code, c);
+}
+
+export async function body(req) {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') { try { return JSON.parse(req.body); } catch { return {}; } }
+  return {};
+}
+
+export function send(res, status, data) {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(status).send(JSON.stringify(data));
+}
+
+export function fail(res, e) {
+  console.error(e);
+  send(res, e.status || 500, { error: e.status ? e.message : 'server_error' });
+}
