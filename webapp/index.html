@@ -240,6 +240,9 @@ table.t th{font-family:Prompt,sans-serif;font-weight:500;font-size:13px;color:va
 table.t tbody tr.click{cursor:pointer}table.t tbody tr.click:hover{background:var(--brand2)}
 .sess{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:10px}.sess summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:36px}.sess[open] summary{margin-bottom:8px}.lnk{text-decoration:underline;text-underline-offset:3px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mute)}
+.btnD{background:var(--card);color:var(--bad);border:1px solid var(--bad);font-weight:600}.btnD.solid{background:var(--bad);color:#fff}
+.danger{margin-top:16px;border:1px dashed var(--bad);border-radius:16px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:12px;z-index:30;font-family:Prompt,sans-serif;font-size:15px}
 .demo{display:none;background:light-dark(#fff4e5,#3a2a12);border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:14px}
 .ov{position:fixed;inset:0;background:#0009;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:20}
 .ov .box{max-width:860px;width:100%}
@@ -805,7 +808,7 @@ function drawDash(){
   const S2=CFG.sla,buckets=[[-1,30,'ไม่เกิน 30 วิ'],[30,60,'31-60 วิ'],[60,S2,'61 วิ ถึง SLA'],[S2,1e9,'เกิน SLA']].filter(b=>b[1]>b[0]);
   const bk=buckets.map(([a,b,l])=>({l,k:allT.filter(x=>x.t>a&&x.t<=b).length,w:a>=S2}));
   const bars=(arr,lab,val,suf,warn)=>arr.map(x=>`<div class="bar"><span>${esc(lab(x))}</span><div class="meter"><i class="${warn&&warn(x)?'w':''}" style="width:${Math.max(0,Math.min(100,val(x)))}%"></i></div><b>${esc(suf(x))}</b></div>`).join('');
-  const sm=new Map();for(const r of rows){const k=r.session||r.id;if(!sm.has(k))sm.set(k,{seller:r.seller,at:r.at,chats:[]});sm.get(k).chats.push(r)}
+  const sm=new Map();for(const r of rows){const k=r.session||r.id;if(!sm.has(k))sm.set(k,{key:k,hasSession:!!r.session,seller:r.seller,at:r.at,chats:[]});sm.get(k).chats.push(r)}
   const sessions=[...sm.values()].map(s=>{const t=s.chats.flatMap(r=>(r.times||[]).map(x=>x<=(r.sla||CFG.sla)));return{...s,booked:s.chats.filter(r=>r.closed).length,score:Math.round(avgOf(s.chats.map(r=>+r.score||0))),sla:pct(t.filter(Boolean).length,t.length)}}).sort((a,b)=>b.at-a.at);
   $('dBody').innerHTML=`<div class="kpis">
     ${kpi('อัตราปิดการขาย',pct(closeN,rows.length)+'%','นัดได้ '+closeN+' จาก '+rows.length+' แชต','hero')}
@@ -829,10 +832,18 @@ function drawDash(){
   </div>
   <div class="box" style="margin-top:16px" id="sessBox"><h3>${fs?'การสอบของ '+esc(fs):'การสอบแต่ละรอบ'} (${sessions.length} รอบ)</h3>${fs?'<button class="btn2" id="allSellers" style="min-height:36px;font-size:14px">ดูเซลล์ทุกคน</button>':''}
   ${sessions.map((s,i)=>`<details class="sess"${fs||i===0?' open':''}><summary><b>${esc(s.seller)}</b><span class="lab">${esc(new Date(s.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}))}</span><span class="pill ${s.booked*2>=s.chats.length?'ok':'no'}">นัดได้ ${s.booked}/${s.chats.length}</span><span>คะแนนเฉลี่ย <b>${s.score}</b></span><span>ทัน SLA <b>${s.sla}%</b></span></summary>
+    ${DEMO?'':`<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btnD" data-delsess="${esc(s.key)}" style="min-height:36px;font-size:13px">ลบรอบนี้</button></div>`}
     <div class="scroll"><table class="t stack"><thead><tr><th>ลูกค้า</th><th>ระดับ</th><th>ผล</th><th>คะแนน</th><th>ทัน SLA</th><th>สรุปจากผู้ประเมิน</th></tr></thead><tbody>
     ${s.chats.map(r=>`<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.pfull||r.pname)}</b><div class="lab">${esc(r.ptype)}${r.know?' · '+esc(r.know):''}</div></td><td>${esc(r.diff)}</td><td><span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':'ไม่ได้'}</span></td><td><b>${esc(r.score)}</b></td><td>${esc(r.slaPct)}%</td><td class="lab">${esc(r.summary)}</td></tr>`).join('')}
     </tbody></table></div></details>`).join('')}
   <p class="lab" style="margin:10px 0 0">กดชื่อเซลล์ในตารางสรุปเพื่อดูเฉพาะคนนั้น · กดแถวลูกค้าเพื่อดูบทสนทนา ความคิดลูกค้า และผลประเมินเต็ม</p></div>`;
+  if(!DEMO){
+    const dz=document.createElement('div');dz.className='danger';
+    dz.innerHTML=`<div><b class="pf">ล้างข้อมูล</b><div class="lab">ลบแล้วกู้คืนไม่ได้</div></div><div class="row">${fs?`<button class="btnD" id="delSeller">ลบผลทั้งหมดของ ${esc(fs)}</button>`:''}<button class="btnD solid" id="delAll">ล้างผลสอบทั้งหมด</button></div>`;
+    $('dBody').appendChild(dz);
+    if(fs)$('delSeller').addEventListener('click',()=>{const n=ROWS.filter(r=>r.seller===fs).length;askDelete('ลบผลสอบทั้งหมดของ '+fs,'จะลบผลสอบ '+n+' แชตของ '+fs+' ออกจากระบบ',{seller:fs},false)});
+    $('delAll').addEventListener('click',()=>askDelete('ล้างผลสอบทั้งหมด','จะลบผลสอบทุกแชตของเซลล์ทุกคน ('+ROWS.length+' แชต) ออกจากระบบ',{all:'yes'},true));
+  }
   const al=$('allSellers');if(al)al.addEventListener('click',()=>{$('fSeller').value='';drawDash()});
 }
 function openRow(id){
@@ -844,15 +855,36 @@ function openRow(id){
     <div class="crit">${(r.criteria||[]).map(c=>`<div class="r"><b>${esc(c.name)}</b><div class="meter"><i style="width:${(+c.v||0)*10}%"></i></div><b style="text-align:right">${esc(c.v)}/10</b>${c.comment?`<p>${esc(c.comment)}</p>`:''}</div>`).join('')}</div>
     ${(r.errors||[]).length?`<h3 style="color:var(--bad);margin-top:14px">ข้อมูลที่ให้ผิด</h3><ul>${r.errors.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${(r.improve||[]).length?`<h3 style="margin-top:14px">ควรปรับ</h3><ul>${r.improve.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
-    ${msgs?`<h3 style="margin-top:14px">บทสนทนา</h3><div class="msgs tr">${msgs}</div>`:''}`;
+    ${msgs?`<h3 style="margin-top:14px">บทสนทนา</h3><div class="msgs tr">${msgs}</div>`:''}
+    ${DEMO?'':`<div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btnD" id="delOne">ลบผลแชตนี้</button></div>`}`;
   $('ov').style.display='flex';$('ovClose').focus();
   $('ovClose').addEventListener('click',closeOv);
+  const d1=$('delOne');if(d1)d1.addEventListener('click',()=>askDelete('ลบผลแชตนี้','จะลบผลสอบแชตของ '+(r.pfull||r.pname)+' ('+r.seller+') ออกจากระบบ',{id:r.id},false));
 }
 function closeOv(){$('ov').style.display='none'}
+function toast(t){const n=document.createElement('div');n.className='toast';n.setAttribute('role','status');n.textContent=t;document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
+function askDelete(title,text,target,typed){
+  const word='ลบทั้งหมด';
+  $('ovBox').innerHTML=`<h3 style="margin:0 0 8px;color:var(--bad)"></h3><p id="delTxt" style="margin:0 0 6px"></p><p class="lab" style="margin:0 0 12px">ลบแล้วกู้คืนไม่ได้</p>${typed?`<label class="lab" for="delWord">พิมพ์คำว่า <b>${word}</b> เพื่อยืนยัน</label><input id="delWord" autocomplete="off" style="margin:4px 0 12px">`:''}<div class="row" style="justify-content:flex-end"><button class="btn2" id="delNo">ยกเลิก</button><button class="btnD solid" id="delYes"${typed?' disabled':''}>ลบถาวร</button></div><p class="lab" id="delMsg" style="color:var(--bad)"></p>`;
+  $('ovBox').querySelector('h3').textContent=title;$('delTxt').textContent=text;
+  $('ov').style.display='flex';
+  if(typed){$('delWord').addEventListener('input',()=>{$('delYes').disabled=$('delWord').value.trim()!==word});$('delWord').focus()}else $('delNo').focus();
+  $('delNo').addEventListener('click',closeOv);
+  $('delYes').addEventListener('click',async()=>{
+    $('delYes').disabled=true;$('delMsg').textContent='กำลังลบ...';
+    try{
+      const qs=new URLSearchParams(target).toString();
+      const j=await api('/api/results?'+qs,{method:'DELETE',admin:true});
+      try{const keep=localRows().filter(r=>!(target.all||r.id===target.id||(target.session&&r.session===target.session)||(target.seller&&r.seller===target.seller)));localStorage.setItem('beqResults',JSON.stringify(keep))}catch(e){}
+      closeOv();if(target.seller||target.all)$('fSeller').value='';
+      toast('ลบแล้ว '+(j.deleted||0)+' แชต');loadDash();
+    }catch(e){$('delYes').disabled=false;$('delMsg').textContent=e.status===401?'ต้องใช้รหัสผู้ดูแลจึงจะลบได้':'ลบไม่สำเร็จ ลองใหม่อีกครั้ง'}
+  });
+}
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
 function pickSeller(s){$('fSeller').value=s;drawDash();const b=$('sessBox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})}
-$('dBody').addEventListener('click',e=>{const sr=e.target.closest('tr[data-seller]');if(sr){pickSeller(sr.dataset.seller);return}const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)});
+$('dBody').addEventListener('click',e=>{const ds=e.target.closest('[data-delsess]');if(ds){const s=ds.dataset.delsess,rs=ROWS.filter(r=>(r.session||r.id)===s),one=rs.length===1&&!rs[0].session;askDelete('ลบรอบสอบนี้','จะลบผลสอบรอบนี้ของ '+(rs[0]?rs[0].seller:'')+' ('+rs.length+' แชต) ออกจากระบบ',one?{id:rs[0].id}:{session:s},false);return}const sr=e.target.closest('tr[data-seller]');if(sr){pickSeller(sr.dataset.seller);return}const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)});
 $('dBody').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const sr=e.target.closest('tr[data-seller]');if(sr){pickSeller(sr.dataset.seller);return}const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)});
 
 

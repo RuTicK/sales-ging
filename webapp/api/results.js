@@ -22,12 +22,18 @@ export default async function handler(req, res) {
       return send(res, 200, { ok: true });
     }
     if (req.method === 'DELETE') {
+      // Permanent. Only from this site's own page, and only for admins (everyone when ADMIN_PASSWORD is unset).
       if (!isAdmin(req)) return send(res, 401, { error: 'admin_required' });
-      const id = String((req.query && req.query.id) || '');
-      if (!id) return send(res, 400, { error: 'id_required' });
+      if (!sameOrigin(req)) return send(res, 403, { error: 'forbidden' });
+      const q = req.query || {};
       const sql = await db();
-      await sql`DELETE FROM results WHERE id = ${id}`;
-      return send(res, 200, { ok: true });
+      let rows;
+      if (q.id) rows = await sql`DELETE FROM results WHERE id = ${String(q.id)} RETURNING id`;
+      else if (q.session) rows = await sql`DELETE FROM results WHERE session = ${String(q.session)} RETURNING id`;
+      else if (q.seller) rows = await sql`DELETE FROM results WHERE seller = ${String(q.seller)} RETURNING id`;
+      else if (q.all === 'yes') rows = await sql`DELETE FROM results RETURNING id`;
+      else return send(res, 400, { error: 'target_required' });
+      return send(res, 200, { ok: true, deleted: rows.length });
     }
     send(res, 405, { error: 'method_not_allowed' });
   } catch (e) { fail(res, e); }
