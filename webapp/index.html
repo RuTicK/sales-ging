@@ -79,7 +79,7 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
     <div><b>ชวนนัด</b>ปิดการขายได้เมื่อลูกค้าตกลงนัดประเมินหรือจองคิว ต้องพิมพ์เอง วางข้อความไม่ได้</div>
   </div>
   <details class="cfg"><summary>ตั้งค่าสำหรับผู้คุมสอบ: ข้อมูลคลินิก, SLA, จำนวนลูกค้า, เวลาสอบ</summary>
-    <p class="lab">ลูกค้า AI และผู้ประเมินใช้ข้อมูลนี้ตัดสินว่าเซลล์ให้ข้อมูลถูกต้องไหม กดบันทึกแล้วทุกเครื่องที่เปิดเว็บนี้จะใช้ชุดเดียวกัน (ต้องใส่รหัสผู้ดูแล)</p>
+    <p class="lab">ลูกค้า AI และผู้ประเมินใช้ข้อมูลนี้ตัดสินว่าเซลล์ให้ข้อมูลถูกต้องไหม กดบันทึกแล้วทุกเครื่องที่เปิดเว็บนี้จะใช้ชุดเดียวกัน</p>
     <label class="lab" style="display:block;margin-bottom:10px">รหัสผู้ดูแล (ใช้ตอนกดบันทึก)<input id="adminPw" type="password" autocomplete="off" style="max-width:260px;display:block;margin-top:4px"></label>
     <div class="nums">
       <label class="lab">SLA ต่อข้อความ (วินาที)<input id="slaSec" type="number" min="10" max="3600" step="5"></label>
@@ -261,6 +261,7 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorag
 const fmtSec=s=>{s=Math.max(0,Math.round(s));return s<60?s+' วิ':Math.floor(s/60)+' น. '+(s%60)+' วิ'};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const sleep=ms=>new Promise(k=>setTimeout(k,ms));
+let STATUS=null;
 
 const CLINIC_DEFAULT=`คลินิก: BEQ HAIR CLINIC (BEQ Hair Center)
 สาขา: อาคารซีพี ทาวเวอร์ ชั้น 3 ถนนสีลม เขตบางรัก กรุงเทพฯ
@@ -701,7 +702,8 @@ function demoRows(){
   return DEMOROWS=out;
 }
 async function loadDash(){
-  if(!sessionStorage.getItem('beqAdmin')&&!DEMO){showLogin('');return}
+  if(!STATUS){try{STATUS=await api('/api/status')}catch(e){}}
+  if(STATUS&&STATUS.admin&&!sessionStorage.getItem('beqAdmin')&&!DEMO){showLogin('');return}
   $('dBody').innerHTML='<div class="ld">กำลังโหลดผลสอบ...</div>';
   let r;try{r=await fetchRows()}catch(e){sessionStorage.removeItem('beqAdmin');showLogin('รหัสผู้ดูแลไม่ถูกต้อง');return}ROWS=r.rows;SHARED=r.shared;
   const sel=$('fSeller'),cur=sel.value,names=[...new Set((DEMO?demoRows():ROWS).map(x=>x.seller))].sort();
@@ -788,8 +790,7 @@ $('dBody').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-id]
 
 
 route();
-let STATUS=null;
-api('/api/status').then(s=>{STATUS=s;const miss=[];if(!s.ai)miss.push('GEMINI_API_KEY');if(!s.db)miss.push('DATABASE_URL');if(!s.admin)miss.push('ADMIN_PASSWORD');
+api('/api/status').then(s=>{STATUS=s;if(!s.admin){const l=$('adminPw').closest('label');if(l)l.style.display='none'}const miss=[];if(!s.ai)miss.push('GEMINI_API_KEY');if(!s.db)miss.push('DATABASE_URL');
   if(miss.length){const n=$('noAI');n.style.display='block';n.textContent='ระบบยังตั้งค่าไม่ครบ ผู้ดูแลต้องเพิ่มค่าเหล่านี้ใน Vercel: '+miss.join(', ')}}).catch(()=>{});
 }
 </script>

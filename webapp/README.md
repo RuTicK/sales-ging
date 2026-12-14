@@ -16,10 +16,10 @@
 | `GEMINI_MODEL` | (ไม่บังคับ) ระบุรุ่น Gemini ที่ต้องการใช้ ถ้าไม่ใส่ ระบบจะเลือกรุ่นฟรีให้อัตโนมัติ |
 | `ANTHROPIC_API_KEY` | (ไม่บังคับ) ใช้ Claude แทน Gemini เมื่อไม่ได้ใส่ GEMINI_API_KEY (มีค่าใช้จ่าย) |
 | `DATABASE_URL` | Connection string ของ Neon project `beq-sales-test` |
-| `ADMIN_PASSWORD` | รหัสผู้ดูแลสำหรับ Dashboard และการตั้งค่า |
+| `ADMIN_PASSWORD` | (ไม่บังคับ) ถ้าใส่ จะต้องใช้รหัสนี้เปิด Dashboard และแก้การตั้งค่า ถ้าไม่ใส่ ทุกคนที่มีลิงก์เปิดได้ |
 
 ## ติดตั้งบน Vercel ของคุณเอง (คลิกเดียว)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FRuTicK%2Fsales-ging&root-directory=webapp&project-name=beq-sales-test&repository-name=beq-sales-test&env=GEMINI_API_KEY,ADMIN_PASSWORD&envDescription=GEMINI_API_KEY%20from%20aistudio.google.com%2C%20ADMIN_PASSWORD%20for%20the%20dashboard&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%7D%5D)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FRuTicK%2Fsales-ging&root-directory=webapp&project-name=beq-sales-test&repository-name=beq-sales-test&env=GEMINI_API_KEY&envDescription=GEMINI_API_KEY%20from%20aistudio.google.com&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%7D%5D)
 
 ตารางในฐานข้อมูลจะถูกสร้างอัตโนมัติตอนใช้งานครั้งแรก
 

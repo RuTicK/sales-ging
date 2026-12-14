@@ -22,9 +22,10 @@ function same(a, b) {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
+// ADMIN_PASSWORD is optional: when it is not set, the dashboard and settings are open to everyone with the link.
 export function isAdmin(req) {
   const pw = process.env.ADMIN_PASSWORD;
-  return !!pw && same(req.headers['x-admin-password'], pw);
+  return !pw || same(req.headers['x-admin-password'], pw);
 }
 
 // TEST_CODE is optional: when it is not set, no access code is required.
