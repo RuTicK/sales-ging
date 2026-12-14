@@ -144,6 +144,8 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 @keyframes b{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .inp{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px;align-items:flex-end}
 .inp textarea{resize:none;height:52px;max-height:140px}
+.att{min-height:52px;padding:0 12px;display:flex;align-items:center;justify-content:center}.att svg{width:22px;height:22px}
+.m img.pic{display:block;width:100%;max-width:220px;border-radius:12px;margin-bottom:4px;background:#fff}.m .cap{display:block;font-size:12px;opacity:.75;margin-bottom:4px}
 .inp .lab{flex-basis:100%}
 .noconv{flex:1;display:grid;place-items:center;color:var(--mute);text-align:center;padding:20px}
 .info{padding:14px;gap:12px;overflow-y:auto}
@@ -174,6 +176,8 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
       </div>
       <div class="msgs" id="msgs" hidden></div>
       <div class="inp" id="inp" hidden>
+        <button class="btn2 att" id="attBtn" type="button" aria-label="แนบรูปภาพ" title="แนบรูปภาพ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></button>
+        <input type="file" id="imgIn" accept="image/*" hidden>
         <textarea id="txt" placeholder="พิมพ์ข้อความตอบลูกค้า... (Enter ส่ง, Shift+Enter ขึ้นบรรทัด)"></textarea>
         <button class="btn" id="sendBtn">ส่ง</button>
       </div>
@@ -313,6 +317,39 @@ const PERS=[
   secret:'มีโรคความดันที่คุมได้ด้วยยา กังวลเรื่องความปลอดภัย จะนัดถ้าเซลล์อธิบายง่าย ๆ ใจเย็น ไม่ใช้ศัพท์เยอะ และบอกว่าแพทย์จะดูประวัติสุขภาพก่อน'},
  {id:'random',name:'สุ่มลูกค้า',full:'-',ini:'?',type:'ผู้เข้าสอบไม่รู้ว่าจะเจอแบบไหน',color:'#475569',start:40}
 ];
+const PIMG={detail:'m',haggle:'crown',shy:'part',angry:'prev',rush:'m',student:'diffuse',elder:'bald'};
+const PKNOW={detail:'expert',elder:'novice'};
+const KNOW={
+ expert:{label:'รู้เรื่องปลูกผมดี',rule:'หาข้อมูลมาเยอะมาก รู้ศัพท์อย่าง FUE, FUT, กราฟต์, แนวไรผม, ยา minoxidil และ finasteride, PRP ถามคำถามเชิงเทคนิค เช่น อัตรารอดของกราฟต์ ความหนาแน่นต่อตารางเซนติเมตร ใครเป็นคนเจาะและฝังกราฟต์ ถ้าเซลล์ตอบผิด มั่ว หรือเลี่ยง จะจับได้ทันทีและความเชื่อใจลดลงมาก'},
+ some:{label:'รู้บ้างนิดหน่อย',rule:'เคยอ่านรีวิวมาบ้าง รู้ว่าการปลูกผมคือการย้ายรากผม แต่ไม่รู้รายละเอียด สับสนศัพท์บางคำ'},
+ novice:{label:'ไม่รู้เรื่องปลูกผมเลย',rule:'ไม่รู้อะไรเกี่ยวกับการปลูกผมเลย และเข้าใจผิดได้ เช่น คิดว่าเป็นการใส่ผมปลอมหรือวิก ถามว่าผมที่ปลูกเป็นผมของใคร จะหลุดไหม ต้องโกนหัวไหม ไม่เข้าใจศัพท์เทคนิค ถ้าเซลล์ใช้ศัพท์โดยไม่อธิบาย จะงงและถามซ้ำ'}};
+const HIMG={m:'ผมเถิกด้านหน้าเป็นรูปตัว M',crown:'ผมบางกลางกระหม่อม มองเห็นหนังศีรษะ',part:'แนวแสกกว้าง ผมบางตามแนวแสก',diffuse:'ผมบางทั่วศีรษะ โดยเฉพาะด้านบน',bald:'ศีรษะล้านด้านบนเกือบทั้งหมด เหลือผมด้านข้างและด้านหลัง',prev:'ผมที่ปลูกจากคลินิกเดิมขึ้นบาง ๆ ไม่สม่ำเสมอ'};
+const SVGC={};
+function hairSVG(k){
+  if(SVGC[k])return SVGC[k];
+  let seed=k.length*977+k.charCodeAt(0);const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const dens=(u,v)=>{const r2=u*u+v*v;
+    if(k==='m')return (v<-0.5&&Math.abs(u)>0.22&&Math.abs(u)<0.75)?0.08:(v<-0.82?0.15:0.85);
+    if(k==='crown'){const d=Math.hypot(u,v-0.2);return d<0.36?0.12:d<0.5?0.45:0.85}
+    if(k==='part'){const a=Math.abs(u);return (v<0.65&&a<0.1)?0.15:(v<0.65&&a<0.28)?0.5:0.8}
+    if(k==='diffuse')return (Math.abs(u)>0.72||v>0.6)?0.8:0.42;
+    if(k==='bald')return (u*u+(v+0.1)*(v+0.1)<0.5)?0.03:0.85;
+    if(k==='prev')return (u*u+(v+0.1)*(v+0.1)<0.5)?(rnd()<0.5?0.5:0.15):0.85;
+    return 0.8};
+  let dots='';
+  for(let y=34;y<218;y+=5)for(let x=44;x<198;x+=5){
+    const px=x+(rnd()-0.5)*4,py=y+(rnd()-0.5)*4,u=(px-120)/76,v=(py-126)/92;
+    if(u*u+v*v>0.97)continue;
+    if(rnd()<dens(u,v))dots+=`<ellipse cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" rx="1.7" ry="1.1" transform="rotate(${Math.round(rnd()*180)} ${px.toFixed(1)} ${py.toFixed(1)})"/>`;
+  }
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 250"><rect width="240" height="250" fill="#f4efe9"/><ellipse cx="40" cy="128" rx="9" ry="20" fill="#e2b48e"/><ellipse cx="200" cy="128" rx="9" ry="20" fill="#e2b48e"/><path d="M110 30 L120 14 L130 30 Z" fill="#e2b48e"/><ellipse cx="120" cy="126" rx="78" ry="94" fill="#ecc4a0"/><g fill="#2b2118">${dots}</g><text x="120" y="244" font-size="11" text-anchor="middle" fill="#6b5b4d" font-family="sans-serif">มุมบนศีรษะ (ด้านหน้าอยู่ด้านบน) ภาพจำลอง</text></svg>`;
+  return SVGC[k]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function tline(m){
+  if(m.who==='c')return 'ลูกค้า: '+(m.cimg&&HIMG[m.cimg]?'[ส่งรูปสภาพผมของตัวเอง: '+HIMG[m.cimg]+'] ':'')+(m.text||'');
+  return 'เซลล์: '+(m.img||m.thumb?'[ส่งรูปภาพ] ':'')+(m.text||'');
+}
+const okThumb=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(s);
 const DIFFS=[
  {id:'easy',label:'ง่าย',rule:'ลูกค้าใจดี ยอมนัดได้ถ้าเซลล์ตอบดีพอสมควรและชวนนัดชัดเจน',start:10},
  {id:'mid',label:'ปกติ',rule:'ลูกค้าแบบทั่วไป ต้องให้ข้อกังวลหลักได้รับการแก้และเซลล์ชวนนัดอย่างชัดเจนจึงจะยอม',start:0},
@@ -364,13 +401,13 @@ getDB().then(async db=>{if(!db)return;try{const s=await db.doc('config/clinic').
 
 /* ---------- AI ---------- */
 let sampleNS=null;
-async function getS(){return async(prompt,opts)=>api('/api/ai',{method:'POST',body:{prompt,tier:(opts&&opts.modelTier)||'default',code:testCode()}})}
-async function ask(prompt,tier){
+async function getS(){return async(prompt,opts)=>api('/api/ai',{method:'POST',body:{prompt,tier:(opts&&opts.modelTier)||'default',code:testCode(),images:(opts&&opts.images)||[]}})}
+async function ask(prompt,tier,images){
   const s=await getS();
   if(!s)throw{code:'unavailable',message:'AI ใช้ไม่ได้ในหน้านี้'};
   let last;
   for(let i=0;i<4;i++){
-    try{const r=await s(prompt,{modelTier:tier||'default',cache:false});const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{code:'parse',message:'อ่านคำตอบของ AI ไม่ได้'};return JSON.parse(m[0])}
+    try{const r=await s(prompt,{modelTier:tier||'default',cache:false,images:images||[]});const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{code:'parse',message:'อ่านคำตอบของ AI ไม่ได้'};return JSON.parse(m[0])}
     catch(e){last=e;if(e&&(e.code==='not_granted'||e.status===503||e.status===400))break;await sleep((e&&e.status===429?5000:2500)*(i+1))}
   }
   throw last||{message:'ข้อผิดพลาด'};
@@ -403,7 +440,12 @@ $('startBtn').addEventListener('click',async()=>{
   const gaps=[0];for(let i=1;i<n;i++)gaps.push(gaps[i-1]+25+Math.floor(Math.random()*45));
   T={seller,info,sla:CFG.sla,start:now(),end:now()+CFG.min*60000,session:'s'+now()+Math.random().toString(36).slice(2,6),done:false,
     chats:pool.slice(0,n).map((p,i)=>({id:'c'+i,p,d:DIFFS[Math.floor(Math.random()*DIFFS.length)],arrive:gaps[i]*1000,status:'pending',msgs:[],interest:0,mood:'',lastC:0,times:[],busy:false,again:false,tmr:0,nudges:0,unread:0,lastAt:0,err:''}))};
-  for(const c of T.chats)c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));
+  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];c.img=PIMG[c.p.id]||'diffuse';c.imgSent=false}
+  if(T.chats.length>=2)for(const need of ['expert','novice']){
+    if(T.chats.some(c=>c.know===need))continue;
+    const free=T.chats.filter(c=>!PKNOW[c.p.id]&&(c.know==='some'||T.chats.filter(x=>x.know===c.know).length>1));
+    const pick=free[Math.floor(Math.random()*free.length)];if(pick)pick.know=need;
+  }
   cur=null;filter='all';
   $('whoTest').textContent='ผู้เข้าสอบ: '+seller;
   $('sheet').textContent=info;$('sheetBox').style.display=$('showSheet').checked?'block':'none';
@@ -418,6 +460,8 @@ function custPrompt(c,nudge){
   return `คุณกำลังเล่นบทบาทเป็นลูกค้าชื่อ "${c.p.name}" ที่ทักแชต Facebook Messenger ของ BEQ HAIR CLINIC (คลินิกปลูกผมและรักษาผมร่วง) บทบาทนี้ใช้ทดสอบพนักงานขาย
 เพศ อายุ และคำลงท้าย: ${c.p.g}
 บุคลิกและสถานการณ์: ${c.p.trait}
+ความรู้เรื่องปลูกผมของคุณ: ${KNOW[c.know].label} (${KNOW[c.know].rule})
+สภาพผมของคุณ: ${HIMG[c.img]}
 ข้อมูลลับของคุณ (ห้ามบอกตรง ๆ เว้นแต่เซลล์ถามถูกจุด): ${c.p.secret}
 ระดับความยาก: ${c.d.rule}
 ข้อมูลของคลินิก (ลูกค้ารู้แค่คร่าว ๆ จากโพสต์ ใช้ตรวจว่าเซลล์ให้ข้อมูลถูกไหม):
@@ -431,14 +475,17 @@ ${T.info}
 - status "booked" เฉพาะเมื่อความสนใจ 75 ขึ้นไป ข้อกังวลหลักได้รับการแก้แล้ว และเซลล์ชวนนัดประเมินหรือจองคิวโดยเสนอวันเวลาหรือขอข้อมูลติดต่ออย่างชัดเจน แล้วพิมพ์ตกลงนัดแบบลูกค้าจริง (ให้ชื่อหรือวันที่สะดวก)
 - status "lost" ถ้าความสนใจต่ำกว่า 10 หรือเซลล์ไม่สุภาพชัดเจน แล้วพิมพ์ข้อความลาแบบลูกค้าจริง
 - เซลล์ตอบไปแล้ว ${n} ข้อความ
+- พูดและถามให้ตรงกับระดับความรู้ของคุณเสมอ ลูกค้าที่ไม่รู้เรื่องห้ามใช้ศัพท์เทคนิคเอง ลูกค้าที่รู้ลึกให้ถามเจาะและจับผิด
+- คุณมีรูปสภาพผมของตัวเอง ${c.imgSent?'ส่งไปแล้ว ห้ามส่งซ้ำ':'ยังไม่ได้ส่ง ถ้าเซลล์ขอรูป หรือคุณอยากให้ช่วยดู ให้ตั้ง "send_image": true แล้วพิมพ์ข้อความประกอบสั้น ๆ'}
+- ถ้าเซลล์ส่งรูปมา รูปจะแนบมากับข้อความนี้ตามลำดับ ให้ดูรูปแล้วตอบสนองตามบุคลิกและความรู้ของคุณ ถ้ารูปไม่เกี่ยวข้อง ดูเกินจริง หรือเป็นรูปผลลัพธ์ที่ไม่มีที่มา ให้สงสัย
 ${nudge?`- ตอนนี้เซลล์ยังไม่ตอบข้อความล่าสุดของคุณมา ${waited} วินาที (ทวงครั้งที่ ${c.nudges}) ให้พิมพ์ทวงถามหรือแสดงความไม่พอใจตามบุคลิก ลดความสนใจลง 10-25 และถ้าเป็นครั้งที่ 2 ขึ้นไปและบุคลิกใจร้อนหรือรีบ ให้ออกจากแชต (lost)`:''}
 
 บทสนทนาจนถึงตอนนี้:
-${c.msgs.length?c.msgs.map(m=>(m.who==='c'?'ลูกค้า: ':'เซลล์: ')+m.text).join('\n'):'(ยังไม่มี คุณเป็นฝ่ายทักก่อน ด้วยข้อความเปิดสั้น ๆ ที่สะท้อนบุคลิกและปัญหาผมของคุณ)'}
+${c.msgs.length?c.msgs.map(tline).join('\n'):'(ยังไม่มี คุณเป็นฝ่ายทักก่อน ด้วยข้อความเปิดสั้น ๆ ที่สะท้อนบุคลิกและปัญหาผมของคุณ)'}
 
 ระดับความสนใจปัจจุบัน: ${c.interest}
 ตอบเป็น JSON อย่างเดียว ไม่มีข้อความอื่น:
-{"reply":"ข้อความของลูกค้า","interest":ตัวเลข,"mood":"อารมณ์ 1-3 คำ","thought":"สิ่งที่ลูกค้าคิดในใจจริง ๆ 1 ประโยค","status":"ongoing หรือ booked หรือ lost"}`;
+{"reply":"ข้อความของลูกค้า","interest":ตัวเลข,"mood":"อารมณ์ 1-3 คำ","thought":"สิ่งที่ลูกค้าคิดในใจจริง ๆ 1 ประโยค","status":"ongoing หรือ booked หรือ lost","send_image":true หรือ false}`;
 }
 
 async function custTurn(c,nudge){
@@ -447,14 +494,15 @@ async function custTurn(c,nudge){
   c.busy=true;c.err='';drawList();if(cur===c)drawMsgs();
   const t0=now();
   try{
-    const r=await ask(custPrompt(c,nudge),'default');
+    const r=await ask(custPrompt(c,nudge),'default',c.msgs.filter(m=>m.img).slice(-3).map(m=>m.img));
     await sleep(Math.max(0,500+Math.random()*700-(now()-t0)));
     if(!T||T.done)return;
     const reply=String(r.reply||'').trim()||'...';
     c.interest=Math.max(0,Math.min(100,Math.round(+r.interest||c.interest)));
     c.mood=String(r.mood||'');
     const st=r.status==='lost'?'lost':(r.status==='booked'||r.status==='bought')?'booked':'ongoing';
-    c.msgs.push({who:'c',text:reply,thought:String(r.thought||''),at:now()});
+    const sendImg=(r.send_image===true||r.send_image==='true')&&!c.imgSent;if(sendImg)c.imgSent=true;
+    c.msgs.push({who:'c',text:reply,thought:String(r.thought||''),cimg:sendImg?c.img:null,at:now()});
     if(!c.lastC)c.lastC=now();
     c.lastAt=now();if(cur!==c)c.unread++;
     if(st!=='ongoing'){c.status=st;c.lastC=0;c.endAt=now()}
@@ -493,7 +541,7 @@ function drawList(){
   const nw=T.chats.filter(c=>c.status==='ongoing'&&c.lastC).length;$('cntWait').textContent=nw;$('cntWait').hidden=!nw;
   if(!v.length){$('items').innerHTML=`<div class="emptyL">${filter==='all'?'ยังไม่มีลูกค้าทักเข้ามา':'ไม่มีแชตในหมวดนี้'}</div>`;return}
   $('items').innerHTML=v.map(c=>{const last=c.msgs[c.msgs.length-1];const [k,l]=chatState(c);
-    const pv=c.busy&&!last?'กำลังพิมพ์...':last?(last.who==='s'?'คุณ: ':'')+last.text:'';
+    const pv=c.busy&&!last?'กำลังพิมพ์...':last?(last.who==='s'?'คุณ: ':'')+(last.text||(last.img||last.cimg?'ส่งรูปภาพ':'')):'';
     return `<button class="it${c.unread?' unread':''}" data-c="${c.id}" aria-current="${cur===c}"><div class="av" style="background:${c.p.color}">${esc(c.p.ini)}</div><span class="dot"></span>
       <div class="mid"><div class="top"><b>${esc(c.p.full)}</b><span class="lab" data-ago="${c.id}"></span></div>
       <div class="pv">${esc(c.busy?'กำลังพิมพ์...':pv)}</div>
@@ -541,30 +589,39 @@ function drawMsgs(){
   let html=`<div class="sys">${esc(c.p.full)} ทักเข้ามาทางแชตเพจ BEQ HAIR CLINIC</div>`;
   for(const m of c.msgs){
     const tm=new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-    if(m.who==='c')html+=`<div class="m c">${esc(m.text)}<small>${tm}</small></div>`;
-    else{const late=m.sec!=null&&m.sec>lim;html+=`<div class="m s${late?' late':''}">${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}</small></div>`}
+    if(m.who==='c')html+=`<div class="m c">${m.cimg&&HIMG[m.cimg]?`<img class="pic" src="${hairSVG(m.cimg)}" alt="รูปสภาพผมจากลูกค้า"><span class="cap">ภาพจำลองสภาพผมที่ลูกค้าส่งมา</span>`:''}${esc(m.text)}<small>${tm}</small></div>`;
+    else{const late=m.sec!=null&&m.sec>lim;html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}</small></div>`}
   }
   if(c.status==='booked')html+=`<div class="sys">ลูกค้าตกลงนัดหมายแล้ว</div>`;
   if(c.status==='lost')html+=`<div class="sys">ลูกค้าออกจากแชตแล้ว</div>`;
   if(c.busy)html+=`<div class="typing"><i></i><i></i><i></i></div>`;
   if(c.err)html+=`<div class="sys">${esc(c.err)} <button class="btn2" data-retry="1" style="min-height:30px;font-size:13px;margin-left:6px">ลองอีกครั้ง</button></div>`;
   $('msgs').innerHTML=html;$('msgs').scrollTop=$('msgs').scrollHeight;
-  const ok=c.status==='ongoing';$('txt').disabled=!ok;$('sendBtn').disabled=!ok;
+  const ok=c.status==='ongoing';$('txt').disabled=!ok;$('sendBtn').disabled=!ok;$('attBtn').disabled=!ok;
   $('txt').placeholder=ok?'พิมพ์ข้อความตอบลูกค้า... (Enter ส่ง, Shift+Enter ขึ้นบรรทัด)':'แชตนี้ปิดแล้ว';
 }
 $('msgs').addEventListener('click',e=>{if(e.target.closest('[data-retry]')&&cur){cur.err='';custTurn(cur)}});
 
-function send(){
+function send(extra){
   const c=cur;if(!c||!T||T.done||c.status!=='ongoing')return;
-  const t=$('txt').value.trim();if(!t)return;
+  const img=extra&&extra.img||null,thumb=extra&&extra.thumb||null;
+  const t=$('txt').value.trim();if(!t&&!img)return;
   let sec=null;if(c.lastC){sec=(now()-c.lastC)/1000;c.times.push(sec);c.lastC=0;c.nudges=0}
-  c.msgs.push({who:'s',text:t,sec:sec!=null?Math.round(sec):null,at:now()});c.lastAt=now();
+  c.msgs.push({who:'s',text:t,img,thumb,sec:sec!=null?Math.round(sec):null,at:now()});c.lastAt=now();
   $('txt').value='';drafts[c.id]='';drawMsgs();drawList();updKpi();
   clearTimeout(c.tmr);c.tmr=setTimeout(()=>custTurn(c),2500);
 }
-$('sendBtn').addEventListener('click',send);
+$('sendBtn').addEventListener('click',()=>send());
+async function shrink(file,max,q){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.naturalWidth*s));cv.height=Math.max(1,Math.round(im.naturalHeight*s));const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',q)}finally{URL.revokeObjectURL(url)}}
+async function sendFile(f){
+  if(!f||!cur||!/^image\//.test(f.type))return;
+  try{send({img:await shrink(f,1024,0.8),thumb:await shrink(f,360,0.6)})}
+  catch(e){const c=cur;if(c){c.err='เปิดไฟล์รูปนี้ไม่ได้ ลองใช้ไฟล์ JPG หรือ PNG';drawMsgs();c.err=''}}
+}
+$('attBtn').addEventListener('click',()=>$('imgIn').click());
+$('imgIn').addEventListener('change',()=>{const f=$('imgIn').files[0];$('imgIn').value='';sendFile(f)});
 $('txt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}});
-$('txt').addEventListener('paste',e=>{e.preventDefault();$('txt').placeholder='แบบทดสอบนี้ให้พิมพ์เอง วางข้อความไม่ได้'});
+$('txt').addEventListener('paste',e=>{e.preventDefault();const f=[...((e.clipboardData&&e.clipboardData.files)||[])].find(x=>/^image\//.test(x.type));if(f){sendFile(f);return}$('txt').placeholder='แบบทดสอบนี้ให้พิมพ์เอง วางข้อความไม่ได้ (วางรูปได้)'});
 $('endBtn').addEventListener('click',()=>{
   if(!T)return;
   if(!$('endBtn').dataset.sure){$('endBtn').dataset.sure='1';$('endBtn').textContent='กดอีกครั้งเพื่อยืนยันส่ง';setTimeout(()=>{delete $('endBtn').dataset.sure;$('endBtn').textContent='ส่งแบบทดสอบ'},4000);return}
@@ -593,6 +650,8 @@ async function finishAll(reason){
 ในการสอบนี้เซลล์ต้องดูแลลูกค้าหลายคนพร้อมกัน ปิดการขาย หมายถึงลูกค้าตกลงนัดประเมินหรือจองคิว
 ให้ความสำคัญกับความถูกต้องของข้อมูลเทียบกับข้อมูลคลินิก (เรื่องที่ข้อมูลคลินิกเว้นว่างในวงเล็บเหลี่ยม ห้ามนับเป็นข้อมูลผิดเพราะตัวเลข แต่หักคะแนนถ้าเซลล์แต่งข้อมูลอย่างมั่นใจโดยไม่มีที่มา) และหักคะแนนหนักถ้าเซลล์รับประกันผล 100% วินิจฉัยหรือแนะนำยาแทนแพทย์ หรือพูดเสียหายถึงคลินิกอื่น
 ลูกค้า: ${c.p.name} (${c.p.type}) บุคลิก: ${c.p.trait}
+ความรู้เรื่องปลูกผมของลูกค้า: ${KNOW[c.know].label} ให้ประเมินด้วยว่าเซลล์ปรับวิธีอธิบายให้เหมาะไหม (ลูกค้าที่ไม่รู้ต้องอธิบายง่ายไม่ใช้ศัพท์ ลูกค้าที่รู้ลึกต้องตอบแม่นยำไม่มั่ว)
+รูปภาพ: ถ้าเซลล์ขอรูปสภาพผมจากลูกค้าเพื่อให้แพทย์ประเมินถือเป็นข้อดี ห้ามเซลล์วินิจฉัยจากรูปเอง ถ้าเซลล์ส่งรูปให้ลูกค้า ให้ดูว่าเหมาะสมกับคำถามไหม
 สิ่งที่ลูกค้าต้องการจริง ๆ (เซลล์ไม่เห็น): ${c.p.secret}
 ระดับความยาก: ${c.d.label}
 ข้อมูลคลินิก:
@@ -600,7 +659,7 @@ ${T.info}
 ผลลัพธ์: ${c.status==='booked'?'ลูกค้าตกลงนัด':c.status==='lost'?'ลูกค้าออกจากแชต':'หมดเวลาก่อนลูกค้าตัดสินใจ'} ความสนใจสุดท้าย ${c.interest}/100
 SLA ${T.sla} วินาทีต่อข้อความ เวลาตอบแต่ละครั้ง (วินาที): ${times.join(', ')||'-'} ลูกค้าทวงเพราะรอนาน ${c.nudgeTotal||0} ครั้ง
 บทสนทนา:
-${c.msgs.map(m=>(m.who==='c'?'ลูกค้า: ':'เซลล์: ')+m.text).join('\n')}
+${c.msgs.map(tline).join('\n')}
 
 ตอบเป็น JSON อย่างเดียว:
 {"score":0-100,"summary":"สรุป 1-2 ประโยค","criteria":[${CRIT.map(n=>`{"name":"${n}","score":0-10,"comment":"..."}`).join(',')},{"name":"ความเร็วในการตอบ (SLA)","score":0-10,"comment":"..."}],"errors":["ข้อมูลที่เซลล์ให้ผิดจากข้อมูลคลินิก ถ้าไม่มีให้เป็นอาร์เรย์ว่าง"],"strengths":["1-3 ข้อ"],"improve":["1-3 ข้อ เจาะจง ทำได้จริง"],"rewrite":{"customer":"ข้อความลูกค้าจุดที่สำคัญที่สุด","sales":"สิ่งที่เซลล์ตอบจริง","better":"คำตอบที่ดีกว่า"}}`,'default')}
@@ -609,11 +668,11 @@ ${c.msgs.map(m=>(m.who==='c'?'ลูกค้า: ':'เซลล์: ')+m.text)
     const arr=a=>(Array.isArray(a)?a:[]).map(String).filter(Boolean);
     const crit=(Array.isArray(r.criteria)?r.criteria:[]).map(x=>({name:String(x.name||''),v:Math.max(0,Math.min(10,+x.score||0)),comment:String(x.comment||'')}));
     const rw=r.rewrite||{};
-    recs.push({id:'r'+T.start+'_'+c.id,session:T.session,at:T.start,seller:T.seller,pid:c.p.id,pname:c.p.name,pfull:c.p.full,ptype:c.p.type,diff:c.d.label,status:c.status,closed:c.status==='booked',
+    recs.push({id:'r'+T.start+'_'+c.id,session:T.session,at:T.start,seller:T.seller,pid:c.p.id,pname:c.p.name,pfull:c.p.full,ptype:c.p.type,know:KNOW[c.know].label,diff:c.d.label,status:c.status,closed:c.status==='booked',
       score:Math.max(0,Math.min(100,Math.round(+r.score||0))),interest:c.interest,sla:T.sla,times,slaPct:times.length?Math.round(times.filter(x=>x<=T.sla).length*100/times.length):0,avg,
       summary:String(r.summary||''),criteria:crit,errors:arr(r.errors),strengths:arr(r.strengths),improve:arr(r.improve),
       rewrite:{customer:String(rw.customer||''),sales:String(rw.sales||''),better:String(rw.better||'')},failed:!!r.failed,
-      msgs:c.msgs.map(m=>({who:m.who,text:m.text,thought:m.thought||'',sec:m.sec??null}))});
+      msgs:c.msgs.map(m=>({who:m.who,text:m.text,thought:m.thought||'',sec:m.sec??null,thumb:okThumb(m.thumb)?m.thumb:null,cimg:m.cimg||null}))});
   }
   drawResult(recs,reason);
   const res=await Promise.all(recs.filter(x=>!x.failed).map(saveResult));
@@ -640,7 +699,7 @@ function drawResult(recs,reason){
   </div>
   ${recs.map((r,i)=>`<details class="box cc"${i===0?' open':''}><summary>
       <div class="av" style="background:${(PERS.find(p=>p.id===r.pid)||{}).color||'#475569'}">${esc((PERS.find(p=>p.id===r.pid)||{}).ini||'?')}</div>
-      <div><b class="pf" style="font-size:18px">${esc(r.pfull)}</b><div class="lab">${esc(r.ptype)} · ระดับ${esc(r.diff)} · ทัน SLA ${r.slaPct}%</div></div>
+      <div><b class="pf" style="font-size:18px">${esc(r.pfull)}</b><div class="lab">${esc(r.ptype)}${r.know?' · '+esc(r.know):''} · ระดับ${esc(r.diff)} · ทัน SLA ${r.slaPct}%</div></div>
       <span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':r.status==='lost'?'ออกจากแชต':'ยังไม่ปิด'}</span>
       <span class="sc">${r.score}</span></summary>
     <p style="margin:12px 0 0">${esc(r.summary)}</p>
@@ -667,8 +726,8 @@ function drawResult(recs,reason){
 }
 function convHTML(r){
   const lim=r.sla||CFG.sla;
-  return (r.msgs||[]).map(m=>m.who==='c'?`<div class="m c">${esc(m.text)}</div>${m.thought?`<div class="th">ลูกค้าคิดในใจ: ${esc(m.thought)}</div>`:''}`
-    :`<div class="m s${m.sec!=null&&m.sec>lim?' late':''}">${esc(m.text)}<small>${m.sec!=null?'ตอบใน '+fmtSec(m.sec):'ส่งต่อเนื่อง'}${m.sec!=null&&m.sec>lim?' · เกิน SLA':''}</small></div>`).join('');
+  return (r.msgs||[]).map(m=>m.who==='c'?`<div class="m c">${m.cimg&&HIMG[m.cimg]?`<img class="pic" src="${hairSVG(m.cimg)}" alt="รูปสภาพผมจากลูกค้า">`:''}${esc(m.text)}</div>${m.thought?`<div class="th">ลูกค้าคิดในใจ: ${esc(m.thought)}</div>`:''}`
+    :`<div class="m s${m.sec!=null&&m.sec>lim?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่เซลล์ส่ง">`:''}${esc(m.text)}<small>${m.sec!=null?'ตอบใน '+fmtSec(m.sec):'ส่งต่อเนื่อง'}${m.sec!=null&&m.sec>lim?' · เกิน SLA':''}</small></div>`).join('');
 }
 
 
@@ -771,7 +830,7 @@ function drawDash(){
   <div class="box" style="margin-top:16px" id="sessBox"><h3>${fs?'การสอบของ '+esc(fs):'การสอบแต่ละรอบ'} (${sessions.length} รอบ)</h3>${fs?'<button class="btn2" id="allSellers" style="min-height:36px;font-size:14px">ดูเซลล์ทุกคน</button>':''}
   ${sessions.map((s,i)=>`<details class="sess"${fs||i===0?' open':''}><summary><b>${esc(s.seller)}</b><span class="lab">${esc(new Date(s.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}))}</span><span class="pill ${s.booked*2>=s.chats.length?'ok':'no'}">นัดได้ ${s.booked}/${s.chats.length}</span><span>คะแนนเฉลี่ย <b>${s.score}</b></span><span>ทัน SLA <b>${s.sla}%</b></span></summary>
     <div class="scroll"><table class="t stack"><thead><tr><th>ลูกค้า</th><th>ระดับ</th><th>ผล</th><th>คะแนน</th><th>ทัน SLA</th><th>สรุปจากผู้ประเมิน</th></tr></thead><tbody>
-    ${s.chats.map(r=>`<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.pfull||r.pname)}</b><div class="lab">${esc(r.ptype)}</div></td><td>${esc(r.diff)}</td><td><span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':'ไม่ได้'}</span></td><td><b>${esc(r.score)}</b></td><td>${esc(r.slaPct)}%</td><td class="lab">${esc(r.summary)}</td></tr>`).join('')}
+    ${s.chats.map(r=>`<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.pfull||r.pname)}</b><div class="lab">${esc(r.ptype)}${r.know?' · '+esc(r.know):''}</div></td><td>${esc(r.diff)}</td><td><span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':'ไม่ได้'}</span></td><td><b>${esc(r.score)}</b></td><td>${esc(r.slaPct)}%</td><td class="lab">${esc(r.summary)}</td></tr>`).join('')}
     </tbody></table></div></details>`).join('')}
   <p class="lab" style="margin:10px 0 0">กดชื่อเซลล์ในตารางสรุปเพื่อดูเฉพาะคนนั้น · กดแถวลูกค้าเพื่อดูบทสนทนา ความคิดลูกค้า และผลประเมินเต็ม</p></div>`;
   const al=$('allSellers');if(al)al.addEventListener('click',()=>{$('fSeller').value='';drawDash()});

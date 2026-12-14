@@ -15,7 +15,7 @@ export default async function handler(req, res) {
       const id = String(r.id || '').slice(0, 80);
       if (!id || !r.at) return send(res, 400, { error: 'bad_record' });
       const json = JSON.stringify(r);
-      if (json.length > 200000) return send(res, 413, { error: 'too_large' });
+      if (json.length > 800000) return send(res, 413, { error: 'too_large' });
       const sql = await db();
       await sql`INSERT INTO results (id, session, seller, at, data) VALUES (${id}, ${String(r.session || '')}, ${String(r.seller || '').slice(0, 120)}, ${Number(r.at)}, ${json}::jsonb)
                 ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data`;
