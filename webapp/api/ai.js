@@ -5,9 +5,10 @@ const ALLOWED = ['คุณกำลังเล่นบทบาทเป็�
 
 // Gemini free-tier models, tried in order. If one is unknown (404) or out of
 // free quota (429), the next one is tried. GEMINI_MODEL, if set, is tried first.
+// Fast "lite" models first: a chat customer must answer in a few seconds.
 const GEMINI_MODELS = {
-  default: ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'],
-  quick: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash']
+  default: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-4-hydrogen'],
+  quick: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash']
 };
 const CLAUDE_MODELS = { quick: 'claude-haiku-5-5', default: 'claude-sonnet-5-5', complex: 'claude-sonnet-5-5' };
 const dead = new Set(); // models that returned 404 in this instance
@@ -16,7 +17,7 @@ async function callGemini(key, model, prompt, lowThinking, ms) {
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), ms);
   const generationConfig = { temperature: 0.9, maxOutputTokens: 2048, responseMimeType: 'application/json' };
-  if (lowThinking) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+  if (lowThinking) generationConfig.thinkingConfig = /^gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: 'minimal' };
   try {
     return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST', signal: ctl.signal,
@@ -37,12 +38,12 @@ async function gemini(prompt, tier) {
     const left = deadline - Date.now();
     if (left < 3000) break;
     let r;
-    try { r = await callGemini(key, model, prompt, !noThinkingCfg.has(model), Math.min(30000, left)); }
+    try { r = await callGemini(key, model, prompt, !noThinkingCfg.has(model), Math.min(20000, left)); }
     catch (e) { console.error('gemini', model, 'timeout/network', e.name); continue; }
     if (r.status === 400 && !noThinkingCfg.has(model)) {
       // Some models do not accept thinkingConfig: retry once without it.
       noThinkingCfg.add(model);
-      try { r = await callGemini(key, model, prompt, false, Math.min(30000, deadline - Date.now())); }
+      try { r = await callGemini(key, model, prompt, false, Math.min(20000, deadline - Date.now())); }
       catch (e) { console.error('gemini', model, 'timeout/network', e.name); continue; }
     }
     if (r.status === 404 || r.status === 400) { const j = await r.json().catch(() => ({})); console.error('gemini', model, r.status, j.error && j.error.message); if (r.status === 404) dead.add(model); continue; }

@@ -447,7 +447,7 @@ async function custTurn(c,nudge){
   const t0=now();
   try{
     const r=await ask(custPrompt(c,nudge),'default');
-    await sleep(Math.max(0,1500+Math.random()*2000-(now()-t0)));
+    await sleep(Math.max(0,500+Math.random()*700-(now()-t0)));
     if(!T||T.done)return;
     const reply=String(r.reply||'').trim()||'...';
     c.interest=Math.max(0,Math.min(100,Math.round(+r.interest||c.interest)));
