@@ -1,4 +1,4 @@
-import { db, body, send, fail, isAdmin, testCodeOk } from './_lib.js';
+import { db, body, send, fail, isAdmin, testCodeOk, sameOrigin } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
@@ -10,7 +10,7 @@ export default async function handler(req, res) {
     }
     if (req.method === 'POST') {
       const b = await body(req);
-      if (!testCodeOk(b.code) && !isAdmin(req)) return send(res, 401, { error: 'bad_code' });
+      if (!isAdmin(req) && (!sameOrigin(req) || !testCodeOk(b.code))) return send(res, 401, { error: 'bad_code' });
       const r = b.rec || {};
       const id = String(r.id || '').slice(0, 80);
       if (!id || !r.at) return send(res, 400, { error: 'bad_record' });

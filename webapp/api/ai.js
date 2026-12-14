@@ -1,4 +1,7 @@
-import { body, send, testCodeOk } from './_lib.js';
+import { body, send, testCodeOk, sameOrigin } from './_lib.js';
+
+// The page only ever sends these two kinds of prompt.
+const ALLOWED = ['คุณกำลังเล่นบทบาทเป็นลูกค้าชื่อ', 'คุณเป็นผู้ประเมินแบบทดสอบพนักงานขายของ BEQ HAIR CLINIC'];
 
 const MODELS = { quick: 'claude-haiku-5-5', default: 'claude-sonnet-5-5', complex: 'claude-sonnet-5-5' };
 
@@ -6,16 +9,17 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) return send(res, 503, { error: 'ai_not_configured' });
+  if (!sameOrigin(req)) return send(res, 403, { error: 'forbidden' });
   const b = await body(req);
   if (!testCodeOk(b.code)) return send(res, 401, { error: 'bad_code' });
   const prompt = String(b.prompt || '');
-  if (!prompt || prompt.length > 24000) return send(res, 400, { error: 'bad_prompt' });
+  if (!prompt || prompt.length > 24000 || !ALLOWED.some(p => prompt.startsWith(p))) return send(res, 400, { error: 'bad_prompt' });
   const model = MODELS[b.tier] || MODELS.default;
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model, max_tokens: 1500, messages: [{ role: 'user', content: prompt }] })
+      body: JSON.stringify({ model, max_tokens: 1200, messages: [{ role: 'user', content: prompt }] })
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {

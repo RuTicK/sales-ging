@@ -11,6 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#eef3f0,#0e1412);--card:light-dark(#fff,#17201d);--ink:light-dark(#14201c,#e6eeea);--mute:light-dark(#5b6b65,#93a49d);--line:light-dark(#dbe3df,#27332f);--brand:#0e5a46;--brand2:light-dark(#e3f1ec,#163a30);--acc:#ff5a36;--good:#13a06f;--bad:#d93a2b;--me:light-dark(#12a26f,#15805d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,button,.pf{font-family:Prompt,Sarabun,system-ui,sans-serif}
 button{font:inherit;font-family:Prompt,sans-serif;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px}
@@ -70,11 +71,7 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 <main id="setup" class="wrap">
   <div class="note" id="noAI"></div>
   <div class="step">ชื่อผู้เข้าทดสอบ</div>
-  <div class="row" style="gap:12px">
-    <input id="seller" placeholder="ชื่อ-นามสกุล หรือรหัสพนักงาน" style="max-width:420px">
-    <input id="tcode" type="password" autocomplete="off" placeholder="รหัสเข้าสอบ (ขอจากหัวหน้า)" style="max-width:260px" aria-label="รหัสเข้าสอบ">
-  </div>
-  <p class="lab" id="codeMsg" style="margin:6px 0 0"></p>
+  <input id="seller" placeholder="ชื่อ-นามสกุล หรือรหัสพนักงาน" style="max-width:420px">
   <div class="rules">
     <div><b id="rN">5 ลูกค้า</b>ทยอยทักเข้ามาในกล่องข้อความ แต่ละคนนิสัยและระดับความยากถูกสุ่ม</div>
     <div><b id="rS">SLA 2 นาที</b>ต่อข้อความ ถ้าปล่อยให้รอนาน ลูกค้าจะทักทวง หมดความสนใจ หรือออกจากแชต</div>
@@ -393,16 +390,9 @@ let T=null,cur=null,filter='all';
 const now=()=>Date.now();
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
-$('tcode').value=testCode();
 $('startBtn').addEventListener('click',async()=>{
   const seller=$('seller').value.trim();
   if(!seller){$('seller').focus();$('seller').placeholder='กรุณาใส่ชื่อผู้เข้าทดสอบก่อนเริ่ม';return}
-  const code=$('tcode').value.trim();
-  if(!code){$('tcode').focus();$('codeMsg').textContent='กรุณาใส่รหัสเข้าสอบ';return}
-  $('startBtn').disabled=true;$('codeMsg').textContent='กำลังตรวจรหัส...';
-  try{await api('/api/check-code',{method:'POST',body:{code}});ls('beqCode',code);$('codeMsg').textContent=''}
-  catch(e){$('codeMsg').textContent=e.status===401?'รหัสเข้าสอบไม่ถูกต้อง':'ตรวจรหัสไม่ได้ ลองใหม่อีกครั้ง';$('startBtn').disabled=false;return}
-  $('startBtn').disabled=false;
   const info=$('clinic').value.trim()||CFG.info;
   const pool=shuffle(PERS.filter(x=>x.id!=='random'));
   const n=Math.min(CFG.n,pool.length);
@@ -464,7 +454,7 @@ async function custTurn(c,nudge){
     if(!c.lastC)c.lastC=now();
     c.lastAt=now();if(cur!==c)c.unread++;
     if(st!=='ongoing'){c.status=st;c.lastC=0;c.endAt=now()}
-  }catch(e){c.err=e.code==='not_granted'?'รหัสเข้าสอบไม่ถูกต้อง':e.status===503?'ระบบ AI ยังไม่ได้ตั้งค่า':'ลูกค้าตอบไม่ได้ชั่วคราว'}
+  }catch(e){c.err=e.code==='not_granted'?'ระบบไม่อนุญาตคำขอนี้':e.status===503?'ระบบ AI ยังไม่ได้ตั้งค่า':'ลูกค้าตอบไม่ได้ชั่วคราว'}
   c.busy=false;
   drawList();if(cur===c)drawMsgs();
   if(c.again&&c.status==='ongoing'){c.again=false;custTurn(c)}
@@ -496,7 +486,7 @@ function visible(){
 function drawList(){
   if(!T)return;
   const v=visible();
-  $('cntWait').textContent=T.chats.filter(c=>c.status==='ongoing'&&c.lastC).length;
+  const nw=T.chats.filter(c=>c.status==='ongoing'&&c.lastC).length;$('cntWait').textContent=nw;$('cntWait').hidden=!nw;
   if(!v.length){$('items').innerHTML=`<div class="emptyL">${filter==='all'?'ยังไม่มีลูกค้าทักเข้ามา':'ไม่มีแชตในหมวดนี้'}</div>`;return}
   $('items').innerHTML=v.map(c=>{const last=c.msgs[c.msgs.length-1];const [k,l]=chatState(c);
     const pv=c.busy&&!last?'กำลังพิมพ์...':last?(last.who==='s'?'คุณ: ':'')+last.text:'';
@@ -796,7 +786,7 @@ $('dBody').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-id]
 
 
 route();
-api('/api/status').then(s=>{const miss=[];if(!s.ai)miss.push('ANTHROPIC_API_KEY');if(!s.db)miss.push('DATABASE_URL');if(!s.testCode)miss.push('TEST_CODE');if(!s.admin)miss.push('ADMIN_PASSWORD');
+api('/api/status').then(s=>{const miss=[];if(!s.ai)miss.push('ANTHROPIC_API_KEY');if(!s.db)miss.push('DATABASE_URL');if(!s.admin)miss.push('ADMIN_PASSWORD');
   if(miss.length){const n=$('noAI');n.style.display='block';n.textContent='ระบบยังตั้งค่าไม่ครบ ผู้ดูแลต้องเพิ่มค่าเหล่านี้ใน Vercel: '+miss.join(', ')}}).catch(()=>{});
 }
 </script>

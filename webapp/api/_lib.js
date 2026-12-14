@@ -16,9 +16,17 @@ export function isAdmin(req) {
   return !!pw && same(req.headers['x-admin-password'], pw);
 }
 
+// TEST_CODE is optional: when it is not set, no access code is required.
 export function testCodeOk(code) {
   const c = process.env.TEST_CODE;
-  return !!c && same(code, c);
+  return !c || same(code, c);
+}
+
+// Only accept browser requests that come from this site's own page.
+export function sameOrigin(req) {
+  const host = String(req.headers['x-forwarded-host'] || req.headers.host || '');
+  const src = String(req.headers.origin || req.headers.referer || '');
+  try { return !!host && new URL(src).host === host; } catch { return false; }
 }
 
 export async function body(req) {
