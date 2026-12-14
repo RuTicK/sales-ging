@@ -6,8 +6,8 @@ const ALLOWED = ['คุณกำลังเล่นบทบาทเป็�
 // Gemini free-tier models, tried in order. If one is unknown (404) or out of
 // free quota (429), the next one is tried. GEMINI_MODEL, if set, is tried first.
 const GEMINI_MODELS = {
-  default: ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'],
-  quick: ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash']
+  default: ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3-flash-preview', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite'],
+  quick: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash']
 };
 const CLAUDE_MODELS = { quick: 'claude-haiku-5-5', default: 'claude-sonnet-5-5', complex: 'claude-sonnet-5-5' };
 const dead = new Set(); // models that returned 404 in this instance
