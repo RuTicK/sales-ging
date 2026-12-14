@@ -234,6 +234,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 table.t th,table.t td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 table.t th{font-family:Prompt,sans-serif;font-weight:500;font-size:13px;color:var(--mute)}
 table.t tbody tr.click{cursor:pointer}table.t tbody tr.click:hover{background:var(--brand2)}
+.sess{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:10px}.sess summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:36px}.sess[open] summary{margin-bottom:8px}.lnk{text-decoration:underline;text-underline-offset:3px}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mute)}
 .demo{display:none;background:light-dark(#fff4e5,#3a2a12);border-radius:12px;padding:8px 14px;margin-bottom:12px;font-size:14px}
 .ov{position:fixed;inset:0;background:#0009;display:none;align-items:flex-start;justify-content:center;padding:24px 12px;overflow:auto;z-index:20}
@@ -697,7 +698,7 @@ function demoRows(){
   for(let i=0;i<28;i++){const s=sellers[i%4],skill=[.82,.66,.5,.72][i%4],p=ps[Math.floor(rnd()*ps.length)],d=DIFFS[Math.floor(rnd()*3)];
     const score=Math.round(Math.min(98,Math.max(25,skill*100+(rnd()-.5)*30-(d.id==='hard'?10:0))));const n=4+Math.floor(rnd()*7);
     const times=Array.from({length:n},()=>Math.round(20+rnd()*(250-skill*150)));const sla=CFG.sla;
-    out.push({id:'demo'+i,at:Date.now()-i*36e5*9,seller:s,pid:p.id,pname:p.name,pfull:p.full,ptype:p.type,diff:d.label,closed:score>=68,status:score>=68?'booked':'lost',score,interest:score,sla,times,slaPct:pct(times.filter(x=>x<=sla).length,n),avg:Math.round(avgOf(times)),
+    out.push({id:'demo'+i,session:'ds'+(i%4)+'-'+Math.floor(i/8),at:Date.now()-Math.floor(i/8)*864e5*3-(i%4)*36e5,seller:s,pid:p.id,pname:p.name,pfull:p.full,ptype:p.type,diff:d.label,closed:score>=68,status:score>=68?'booked':'lost',score,interest:score,sla,times,slaPct:pct(times.filter(x=>x<=sla).length,n),avg:Math.round(avgOf(times)),
       summary:'ข้อมูลตัวอย่าง',criteria:cn.map((c,k)=>({name:c,v:Math.max(2,Math.min(10,Math.round(skill*10+(rnd()-.5)*4-(k===3?1.5:0)))),comment:''})),errors:[],strengths:[],improve:[],rewrite:{},msgs:[]})}
   return DEMOROWS=out;
 }
@@ -745,6 +746,8 @@ function drawDash(){
   const S2=CFG.sla,buckets=[[-1,30,'ไม่เกิน 30 วิ'],[30,60,'31-60 วิ'],[60,S2,'61 วิ ถึง SLA'],[S2,1e9,'เกิน SLA']].filter(b=>b[1]>b[0]);
   const bk=buckets.map(([a,b,l])=>({l,k:allT.filter(x=>x.t>a&&x.t<=b).length,w:a>=S2}));
   const bars=(arr,lab,val,suf,warn)=>arr.map(x=>`<div class="bar"><span>${esc(lab(x))}</span><div class="meter"><i class="${warn&&warn(x)?'w':''}" style="width:${Math.max(0,Math.min(100,val(x)))}%"></i></div><b>${esc(suf(x))}</b></div>`).join('');
+  const sm=new Map();for(const r of rows){const k=r.session||r.id;if(!sm.has(k))sm.set(k,{seller:r.seller,at:r.at,chats:[]});sm.get(k).chats.push(r)}
+  const sessions=[...sm.values()].map(s=>{const t=s.chats.flatMap(r=>(r.times||[]).map(x=>x<=(r.sla||CFG.sla)));return{...s,booked:s.chats.filter(r=>r.closed).length,score:Math.round(avgOf(s.chats.map(r=>+r.score||0))),sla:pct(t.filter(Boolean).length,t.length)}}).sort((a,b)=>b.at-a.at);
   $('dBody').innerHTML=`<div class="kpis">
     ${kpi('อัตราปิดการขาย',pct(closeN,rows.length)+'%','นัดได้ '+closeN+' จาก '+rows.length+' แชต','hero')}
     ${kpi('คะแนนเฉลี่ย',Math.round(avgOf(rows.map(r=>+r.score||0))),'เต็ม 100')}
@@ -754,7 +757,7 @@ function drawDash(){
   </div>
   <div class="dg">
     <div class="box"><h3>สรุปรายเซลล์</h3><div class="scroll"><table class="t stack"><thead><tr><th>เซลล์</th><th>แชต</th><th>ปิดได้</th><th>คะแนน</th><th>ทัน SLA</th><th>ตอบเฉลี่ย</th><th>ด้านที่ต้องฝึก</th></tr></thead><tbody>
-      ${sellers.map(x=>`<tr><td><b>${esc(x.s)}</b></td><td>${x.n}</td><td>${x.close}%</td><td><b>${x.score}</b></td><td style="color:${x.sla<80?'var(--bad)':'var(--good)'};font-weight:600">${x.sla}%</td><td>${fmtSec(x.avg)}</td><td>${esc(x.weak)}</td></tr>`).join('')}
+      ${sellers.map(x=>`<tr class="click" data-seller="${esc(x.s)}" tabindex="0"><td><b class="lnk">${esc(x.s)}</b></td><td>${x.n}</td><td>${x.close}%</td><td><b>${x.score}</b></td><td style="color:${x.sla<80?'var(--bad)':'var(--good)'};font-weight:600">${x.sla}%</td><td>${fmtSec(x.avg)}</td><td>${esc(x.weak)}</td></tr>`).join('')}
     </tbody></table></div></div>
     <div class="box"><h3>SLA: เวลาตอบต่อข้อความ</h3><div class="bars">${bars(bk,x=>x.l,x=>pct(x.k,allT.length),x=>x.k+' ข้อ',x=>x.w)}</div>
       <p class="lab" style="margin:12px 0 0">SLA ${fmtSec(CFG.sla)} ต่อข้อความ นับจากลูกค้าส่งข้อความจนเซลล์กดส่ง</p></div>
@@ -765,9 +768,13 @@ function drawDash(){
     <div class="box"><h3>คะแนนเฉลี่ยรายด้าน</h3><div class="bars">${bars(crit,x=>x.n,x=>x.v*10,x=>x.v.toFixed(1),x=>x.v<6)}</div>
       <p class="lab" style="margin:12px 0 0">แถบสีส้มคือด้านที่ได้ต่ำกว่า 6 จาก 10</p></div>
   </div>
-  <div class="box" style="margin-top:16px"><h3>ผลรายแชตทั้งหมด (${rows.length})</h3><div class="scroll"><table class="t stack"><thead><tr><th>วันเวลา</th><th>เซลล์</th><th>ลูกค้า</th><th>ระดับ</th><th>ผล</th><th>คะแนน</th><th>ทัน SLA</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td>${esc(new Date(r.at).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'}))}</td><td>${esc(r.seller)}</td><td>${esc(r.pfull||r.pname)}</td><td>${esc(r.diff)}</td><td><span class="pill ${r.closed?'ok':'no'}">${r.closed?'ปิดได้':'ปิดไม่ได้'}</span></td><td><b>${esc(r.score)}</b></td><td>${esc(r.slaPct)}%</td></tr>`).join('')}
-  </tbody></table></div><p class="lab" style="margin:10px 0 0">กดที่แถวเพื่อดูบทสนทนาและผลประเมิน</p></div>`;
+  <div class="box" style="margin-top:16px" id="sessBox"><h3>${fs?'การสอบของ '+esc(fs):'การสอบแต่ละรอบ'} (${sessions.length} รอบ)</h3>${fs?'<button class="btn2" id="allSellers" style="min-height:36px;font-size:14px">ดูเซลล์ทุกคน</button>':''}
+  ${sessions.map((s,i)=>`<details class="sess"${fs||i===0?' open':''}><summary><b>${esc(s.seller)}</b><span class="lab">${esc(new Date(s.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}))}</span><span class="pill ${s.booked*2>=s.chats.length?'ok':'no'}">นัดได้ ${s.booked}/${s.chats.length}</span><span>คะแนนเฉลี่ย <b>${s.score}</b></span><span>ทัน SLA <b>${s.sla}%</b></span></summary>
+    <div class="scroll"><table class="t stack"><thead><tr><th>ลูกค้า</th><th>ระดับ</th><th>ผล</th><th>คะแนน</th><th>ทัน SLA</th><th>สรุปจากผู้ประเมิน</th></tr></thead><tbody>
+    ${s.chats.map(r=>`<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.pfull||r.pname)}</b><div class="lab">${esc(r.ptype)}</div></td><td>${esc(r.diff)}</td><td><span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':'ไม่ได้'}</span></td><td><b>${esc(r.score)}</b></td><td>${esc(r.slaPct)}%</td><td class="lab">${esc(r.summary)}</td></tr>`).join('')}
+    </tbody></table></div></details>`).join('')}
+  <p class="lab" style="margin:10px 0 0">กดชื่อเซลล์ในตารางสรุปเพื่อดูเฉพาะคนนั้น · กดแถวลูกค้าเพื่อดูบทสนทนา ความคิดลูกค้า และผลประเมินเต็ม</p></div>`;
+  const al=$('allSellers');if(al)al.addEventListener('click',()=>{$('fSeller').value='';drawDash()});
 }
 function openRow(id){
   const r=(DEMO?demoRows():ROWS).find(x=>x.id===id);if(!r)return;
@@ -785,8 +792,9 @@ function openRow(id){
 function closeOv(){$('ov').style.display='none'}
 $('ov').addEventListener('click',e=>{if(e.target.id==='ov')closeOv()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeOv()});
-$('dBody').addEventListener('click',e=>{const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)});
-$('dBody').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-id]');if(tr&&e.key==='Enter')openRow(tr.dataset.id)});
+function pickSeller(s){$('fSeller').value=s;drawDash();const b=$('sessBox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})}
+$('dBody').addEventListener('click',e=>{const sr=e.target.closest('tr[data-seller]');if(sr){pickSeller(sr.dataset.seller);return}const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)});
+$('dBody').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const sr=e.target.closest('tr[data-seller]');if(sr){pickSeller(sr.dataset.seller);return}const tr=e.target.closest('tr[data-id]');if(tr)openRow(tr.dataset.id)});
 
 
 route();
