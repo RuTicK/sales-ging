@@ -393,7 +393,7 @@ const now=()=>Date.now();
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 $('startBtn').addEventListener('click',async()=>{
-  const seller=$('seller').value.trim();
+  const seller=$('seller').value.trim().replace(/\s+/g,' ');
   if(!seller){$('seller').focus();$('seller').placeholder='กรุณาใส่ชื่อผู้เข้าทดสอบก่อนเริ่ม';return}
   try{STATUS=await api('/api/status')}catch(e){}
   if(STATUS&&(!STATUS.ai||!STATUS.db)){const n=$('noAI');n.style.display='block';n.textContent='ยังเริ่มสอบไม่ได้ เพราะผู้ดูแลยังไม่ได้ใส่ '+[!STATUS.ai&&'GEMINI_API_KEY',!STATUS.db&&'DATABASE_URL'].filter(Boolean).join(' และ ')+' ใน Vercel';n.scrollIntoView({block:'center'});return}
@@ -708,7 +708,7 @@ async function loadDash(){
   $('dBody').innerHTML='<div class="ld">กำลังโหลดผลสอบ...</div>';
   let r;try{r=await fetchRows()}catch(e){sessionStorage.removeItem('beqAdmin');showLogin('รหัสผู้ดูแลไม่ถูกต้อง');return}ROWS=r.rows;SHARED=r.shared;
   const sel=$('fSeller'),cur=sel.value,names=[...new Set((DEMO?demoRows():ROWS).map(x=>x.seller))].sort();
-  sel.innerHTML='<option value="">เซลล์ทุกคน</option>'+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+  sel.innerHTML='<option value="">เซลล์ทุกคน</option>'+names.map(n=>`<option value="${esc(n)}"${n===cur?' selected':''}>${esc(n)}</option>`).join('');
   drawDash();
 }
 function showLogin(msg){
