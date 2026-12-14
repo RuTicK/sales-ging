@@ -12,19 +12,39 @@ const GEMINI_MODELS = {
 const CLAUDE_MODELS = { quick: 'claude-haiku-5-5', default: 'claude-sonnet-5-5', complex: 'claude-sonnet-5-5' };
 const dead = new Set(); // models that returned 404 in this instance
 
+async function callGemini(key, model, prompt, lowThinking, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms);
+  const generationConfig = { temperature: 0.9, maxOutputTokens: 2048, responseMimeType: 'application/json' };
+  if (lowThinking) generationConfig.thinkingConfig = { thinkingLevel: 'low' };
+  try {
+    return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST', signal: ctl.signal,
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig })
+    });
+  } finally { clearTimeout(timer); }
+}
+
+const noThinkingCfg = new Set(); // models that reject thinkingConfig
+
 async function gemini(prompt, tier) {
   const key = process.env.GEMINI_API_KEY;
   const list = [process.env.GEMINI_MODEL, ...(GEMINI_MODELS[tier] || GEMINI_MODELS.default)].filter((m, i, a) => m && a.indexOf(m) === i && !dead.has(m));
   let limited = false;
+  const deadline = Date.now() + 50000;
   for (const model of list) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.9, maxOutputTokens: 4096, responseMimeType: 'application/json' }
-      })
-    });
+    const left = deadline - Date.now();
+    if (left < 3000) break;
+    let r;
+    try { r = await callGemini(key, model, prompt, !noThinkingCfg.has(model), Math.min(30000, left)); }
+    catch (e) { console.error('gemini', model, 'timeout/network', e.name); continue; }
+    if (r.status === 400 && !noThinkingCfg.has(model)) {
+      // Some models do not accept thinkingConfig: retry once without it.
+      noThinkingCfg.add(model);
+      try { r = await callGemini(key, model, prompt, false, Math.min(30000, deadline - Date.now())); }
+      catch (e) { console.error('gemini', model, 'timeout/network', e.name); continue; }
+    }
     if (r.status === 404 || r.status === 400) { const j = await r.json().catch(() => ({})); console.error('gemini', model, r.status, j.error && j.error.message); if (r.status === 404) dead.add(model); continue; }
     if (r.status === 429 || r.status === 503) { limited = true; console.error('gemini', model, r.status); continue; }
     const j = await r.json().catch(() => ({}));
