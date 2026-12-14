@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ระบบจำลองแชตเสมือนจริง & ตรวจสอบ SLA (Realistic Chat & SLA Simulator)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #f8fafc; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Phone Mockup Frame */
+    .phone-mockup {
+      width: 380px;
+      height: 720px;
+      border-radius: 44px;
+      border: 12px solid #1e293b;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25), inset 0 0 0 2px #334155;
+      position: relative;
+      overflow: hidden;
+      background: #f1f5f9;
+    }
+    .phone-notch {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 140px;
+      height: 24px;
+      background: #1e293b;
+      border-bottom-left-radius: 16px;
+      border-bottom-right-radius: 16px;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="bg-slate-900 text-white px-4 py-2.5 shadow-md border-b border-slate-800 sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-2.5">
+        <span class="text-2xl">⚡</span>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm md:text-base font-bold tracking-wide">Sales Chat SLA Simulator & n8n Automation</h1>
+            <span class="bg-blue-600 text-[10px] font-bold px-2 py-0.5 rounded text-white">Live PoC</span>
+          </div>
+          <p class="text-[11px] text-slate-400">จำลองแชตเสมือนจริง 2 ฝั่ง (ลูกค้า & เซลล์ 5 คน 2 เพจ) + จำลองแจ้งเตือนสรุปยอดผู้บริหาร</p>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <div class="flex items-center bg-slate-800 p-1 rounded-xl border border-slate-700 text-xs font-medium">
+        <button id="navTabChat" onclick="switchMainTab('chat')" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold transition flex items-center gap-1.5 shadow-xs">
+          <span>💬</span>
+          <span>ห้องแชตจำลองเสมือนจริง</span>
+        </button>
+        <button id="navTabExec" onclick="switchMainTab('exec')" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition flex items-center gap-1.5">
+          <span>📱</span>
+          <span>จำลองแจ้งเตือนผู้บริหาร (LINE)</span>
+        </button>
+        <a href="dashboard_preview.html" target="_blank" class="px-3 py-1.5 rounded-lg text-slate-300 hover:text-emerald-400 transition flex items-center gap-1">
+          <span>📊</span>
+          <span>Dashboard เต็ม ↗</span>
+        </a>
+        <a href="chat_sheets_simulator.html" class="px-3 py-1.5 rounded-lg text-emerald-300 hover:text-white transition flex items-center gap-1">
+          <span>📑</span>
+          <span>Google Sheets Simulator ↗</span>
+        </a>
+      </div>
+
+      <!-- Excel Export -->
+      <a href="Sales_Chat_SLA_Monitoring_System.xlsx" download class="text-xs bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-medium transition flex items-center gap-1">
+        <span>📁 โหลด Excel</span>
+      </a>
+
+    </div>
+  </header>
+
+  <!-- n8n Connector Bar (Active URL, Mode, and Ping Test) -->
+  <div class="bg-slate-800 text-white px-4 py-2 border-b border-slate-700 text-xs">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      
+      <div class="flex items-center gap-2">
+        <span class="text-slate-400 font-medium text-[11px]">โหมด n8n:</span>
+        <div class="bg-slate-900 p-0.5 rounded-lg border border-slate-700 flex text-[11px]">
+          <button id="btnModeTest" onclick="switchWebhookMode('test')" class="px-2.5 py-1 rounded-md bg-amber-600 text-white font-semibold transition flex items-center gap-1">
+            <span>🔴 Test Mode</span>
+            <span class="text-[9px] opacity-75">(ปุ่ม Execute Workflow)</span>
+          </button>
+          <button id="btnModeProd" onclick="switchWebhookMode('prod')" class="px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition flex items-center gap-1">
+            <span>🟢 Production Mode</span>
+            <span class="text-[9px] opacity-75">(สวิตช์ Active)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Input URL & Ping Button -->
+      <div class="flex items-center gap-2 flex-1 justify-end max-w-3xl">
+        <span class="text-slate-400 hidden lg:inline text-[11px]">Webhook URL:</span>
+        <input type="text" id="activeWebhookUrl" oninput="onActiveUrlInput(this.value)" placeholder="วาง URL จาก n8n เช่น https://xxx.app.n8n.cloud/... หรือ http://localhost:5678/..." class="bg-slate-900 text-emerald-400 font-mono text-[11px] px-2.5 py-1 rounded-lg border border-slate-700 w-64 sm:w-80 md:w-96 focus:ring-1 focus:ring-blue-500 focus:outline-none">
+        <button onclick="saveActiveUrlManual()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-2.5 py-1 rounded-md text-[11px] transition shadow-xs">
+          💾 บันทึก
+        </button>
+        <button onclick="sendTestPingToN8n()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-3 py-1 rounded-md text-[11px] transition shadow-xs flex items-center gap-1">
+          <span>⚡ ยิงทดสอบเข้า n8n</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Notification Alert Banner -->
+  <div id="netStatusBanner" class="hidden px-4 py-2 text-xs border-b transition">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <span id="netStatusText" class="font-medium"></span>
+      <button onclick="dismissNetBanner()" class="text-xs opacity-75 hover:opacity-100">&times;</button>
+    </div>
+  </div>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto w-full p-4 md:p-6 flex-1 flex flex-col gap-6">
+
+    <!-- ================================================================= -->
+    <!-- TAB 1: REALISTIC CHAT SIMULATOR (ห้องแชตเสมือนจริง 2 ฝั่ง)        -->
+    <!-- ================================================================= -->
+    <div id="viewChatTab" class="flex flex-col gap-6">
+      
+      <!-- Split-screen Chat Container -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- ===================================================== -->
+        <!-- 1. CUSTOMER MESSENGER CHAT BOX (ฝั่งลูกค้า)          -->
+        <!-- ===================================================== -->
+        <div class="bg-white rounded-3xl shadow-md border border-slate-200 flex flex-col h-[650px] overflow-hidden">
+          
+          <!-- Messenger App Header -->
+          <div class="p-3.5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-3">
+              <div class="relative">
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-lg shadow-inner font-bold" id="customerPageAvatar">
+                  🛍️
+                </div>
+                <span class="w-3 h-3 bg-emerald-400 border-2 border-white rounded-full absolute bottom-0 right-0"></span>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="font-bold text-sm leading-tight" id="customerPageHeaderTitle">PAGE-01: TechGadget TH</h2>
+                  <span class="bg-white/20 text-[10px] px-1.5 py-0.2 rounded font-medium">เพจอย่างเป็นทางการ</span>
+                </div>
+                <p class="text-[11px] text-blue-100">มุมมองลูกค้า (Customer) &bull; แชต Facebook Messenger</p>
+              </div>
+            </div>
+
+            <!-- Page Switcher Dropdown -->
+            <select id="custPageSelect" onchange="onPageDropdownChange(this.value)" class="bg-blue-800 text-white text-xs px-2.5 py-1.5 rounded-xl border border-blue-400 focus:outline-none cursor-pointer">
+              <option value="PAGE-01">📱 เพจ 1: TechGadget TH</option>
+              <option value="PAGE-02">💄 เพจ 2: BeautyCare TH</option>
+            </select>
+          </div>
+
+          <!-- Simulation Timing Bar (หัวใจสำคัญในการทดสอบ 3 ช่วงเวลา) -->
+          <div class="bg-slate-50 border-b border-slate-200 p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-500 font-semibold text-[11px]">⏰ เวลาจำลองลูกค้าทัก:</span>
+              <span id="custTimeTagBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-800">
+                10:15 น. (10:00-19:00 เวลาทำงาน)
+              </span>
+            </div>
+
+            <!-- Preset Buttons -->
+            <div class="flex items-center gap-1">
+              <button onclick="setCustomerTimePreset('10:15')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="10:00-19:00 น.">☀️ 10:15</button>
+              <button onclick="setCustomerTimePreset('08:45')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="08:00-10:00 น.">🚗 08:45</button>
+              <button onclick="setCustomerTimePreset('19:40')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="19:00-22:00 น.">🚗 19:40</button>
+              <button onclick="setCustomerTimePreset('23:15')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="22:00-08:00 น.">🌙 23:15</button>
+            </div>
+          </div>
+
+          <!-- Chat Message Thread / Bubble Stream -->
+          <div class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/60" id="customerChatThread">
+            
+            <!-- Date/Time Divider -->
+            <div class="text-center my-1">
+              <span class="text-[10px] bg-slate-200/80 text-slate-600 px-3 py-1 rounded-full font-medium" id="customerChatDividerDate">
+                วันนี้ 7 ตุลาคม 2569
+              </span>
+            </div>
+
+            <!-- Page Welcome Bubble -->
+            <div class="flex items-start gap-2.5">
+              <div class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">P</div>
+              <div class="bg-white p-3 rounded-2xl rounded-tl-xs shadow-2xs border border-slate-200 max-w-[80%] text-xs text-slate-800">
+                <p>สวัสดีครับ ยินดีต้อนรับสู่เพจของเรา มีสินค้าตัวไหนที่สนใจสอบถามเพิ่มเติมได้เลยนะครับ แอดมินพร้อมดูแลครับ 😊</p>
+                <span class="text-[9px] text-slate-400 block mt-1">10:00 น. &bull; Auto Greeting</span>
+              </div>
+            </div>
+
+            <!-- Dynamic Customer Message Bubbles Container -->
+            <div id="customerBubblesStream" class="space-y-3">
+              <!-- Rendered via JS -->
+            </div>
+
+          </div>
+
+          <!-- Quick Scenario Templates -->
+          <div class="px-3 pt-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px]">
+            <span class="text-slate-400 text-[10px] font-semibold">ข้อความตัวอย่าง:</span>
+            <button onclick="fillCustInput('สินค้าตัวนี้มีโปรโมชั่นลดราคาไหมครับ กำลังสนใจสั่ง 2 ชิ้น')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition border border-slate-200">
+              🏷️ ถามโปรโมชั่น
+            </button>
+            <button onclick="fillCustInput('มีสินค้าพร้อมส่งเลยไหมคะ ถ้าโอนตอนนี้ส่งรอบวันนี้ทันไหม')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition border border-slate-200">
+              📦 ถามสต็อกพร้อมส่ง
+            </button>
+            <button onclick="fillCustInput('ได้รับของแล้วครับ เรียบร้อยดี ขอบคุณมากครับ 👍 (ส่งสติกเกอร์)')" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 transition border border-amber-200">
+              🙏 สติกเกอร์ขอบคุณ (AI กรอง)
+            </button>
+          </div>
+
+          <!-- Customer Message Input Bar -->
+          <div class="p-3 bg-white flex items-center gap-2">
+            <input type="text" id="custChatInput" placeholder="พิมพ์ข้อความในฐานะลูกค้าที่นี่..." onkeydown="if(event.key==='Enter') sendCustChatMsg()" class="flex-1 text-xs px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-sans">
+            <button onclick="sendCustChatMsg()" class="p-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl transition shadow-xs flex items-center justify-center" title="ส่งข้อความลูกค้า">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            </button>
+          </div>
+
+        </div>
+
+        <!-- ===================================================== -->
+        <!-- 2. SALES AGENT CRM INBOX (ฝั่งเซลล์ 5 คน)            -->
+        <!-- ===================================================== -->
+        <div class="bg-white rounded-3xl shadow-md border border-slate-200 flex flex-col h-[650px] overflow-hidden">
+          
+          <!-- Sales Agent Header & Selector -->
+          <div class="p-3.5 bg-gradient-to-r from-emerald-700 to-teal-800 text-white flex flex-wrap items-center justify-between gap-2 shadow-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="p-2 bg-white/20 rounded-xl text-lg">🎧</span>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h2 class="font-bold text-sm">ระบบ Social CRM เซลล์ (5 คน)</h2>
+                  <span class="bg-white/20 text-[10px] px-1.5 py-0.2 rounded font-medium">Omnichannel Inbox</span>
+                </div>
+                <p class="text-[11px] text-emerald-100" id="currentSalesInfo">เซลล์ที่กำลังเข้าเวร: S01 สมชาย</p>
+              </div>
+            </div>
+
+            <!-- 5 Sales Reps Tabs -->
+            <div class="flex items-center gap-1 bg-emerald-950/40 p-1 rounded-xl border border-emerald-600/40 text-xs">
+              <button onclick="switchSalesAgent('S01')" id="tabS01" class="px-2 py-1 rounded-lg bg-emerald-500 text-white font-bold transition">S01 สมชาย</button>
+              <button onclick="switchSalesAgent('S02')" id="tabS02" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">S02 สุดา</button>
+              <button onclick="switchSalesAgent('S03')" id="tabS03" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">S03 อนันต์</button>
+              <button onclick="switchSalesAgent('S04')" id="tabS04" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">S04 พิมพ์</button>
+              <button onclick="switchSalesAgent('S05')" id="tabS05" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">S05 กรณ์</button>
+            </div>
+          </div>
+
+          <!-- Active Ticket Status & SLA Countdown Monitor Bar -->
+          <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span class="font-bold text-slate-800" id="salesTicketTitle">ลูกค้า: คุณกมลวรรณ (PAGE-01)</span>
+              <span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded" id="salesTicketPageBadge">PAGE-01</span>
+            </div>
+
+            <!-- Dynamic SLA Countdown Pill -->
+            <div class="flex items-center gap-2">
+              <div id="slaCountdownPill" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs transition">
+                <span>⏱️ SLA:</span>
+                <span id="slaLimitDisplay">ตอบใน 15 นาที</span>
+                <span class="text-[10px] font-normal opacity-80" id="slaPredictionHint">(เกณฑ์เวลาทำงาน)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sales Chat Thread (Mirroring conversation) -->
+          <div class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/60" id="salesChatThread">
+            
+            <div class="text-center my-1">
+              <span class="text-[10px] bg-slate-200 text-slate-600 px-3 py-1 rounded-full font-medium">
+                บทสนทนาที่ถูกจ่ายงานให้เซลล์ (Assigned Ticket)
+              </span>
+            </div>
+
+            <!-- Dynamic Stream in Sales Pane -->
+            <div id="salesBubblesStream" class="space-y-3">
+              <!-- Rendered via JS -->
+            </div>
+
+          </div>
+
+          <!-- Response Duration Simulator (เซลล์ตอบไวหรือช้า) -->
+          <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span class="text-slate-600 font-semibold text-[11px]">⚡ เลือกระยะเวลาที่เซลล์ตอบ:</span>
+              <span id="selectedDurationTag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">
+                7 นาที (ทันเวลา)
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <button onclick="setSimulatedDuration(5)" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-emerald-50 hover:text-emerald-800 transition font-medium">🟢 ไว 5 นาที</button>
+              <button onclick="setSimulatedDuration(12)" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-emerald-50 hover:text-emerald-800 transition font-medium">🟡 ปกติ 12 นาที</button>
+              <button onclick="setSimulatedDuration(25)" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-red-50 hover:text-red-800 transition font-medium">🔴 ช้า 25 นาที [เกิน SLA]</button>
+            </div>
+          </div>
+
+          <!-- AI Draft Reply Assist Bar -->
+          <div class="px-3 py-1.5 bg-indigo-50/60 border-t border-indigo-100 flex items-center justify-between text-xs">
+            <span class="text-[11px] text-indigo-900 font-medium flex items-center gap-1">
+              <span>✨</span>
+              <span>AI Co-Pilot: ตัวช่วยร่างคำตอบด่วนเพื่อปิดการขายและรักษาเวลา</span>
+            </span>
+            <button onclick="triggerAiDraft()" class="text-[11px] bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 rounded-lg font-semibold transition shadow-2xs">
+              ขอ AI ร่างข้อความตอบกลับ
+            </button>
+          </div>
+
+          <!-- Sales Reply Input Bar -->
+          <div class="p-3 bg-white flex items-center gap-2">
+            <input type="text" id="salesReplyInput" placeholder="พิมพ์คำตอบของเซลล์ที่นี่..." onkeydown="if(event.key==='Enter') submitSalesReply()" class="flex-1 text-xs px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-sans">
+            <button onclick="submitSalesReply()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 whitespace-nowrap">
+              <span>📨 ส่ง & ตัดแต้ม SLA</span>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Live Audit Inspector (Bottom Drawer) -->
+      <section class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <span class="p-1.5 bg-slate-800 rounded-lg text-sm">🔍</span>
+            <h3 class="font-bold text-xs md:text-sm">ผลการตัดสิน SLA ล่าสุด & บันทึกการส่ง Webhook เข้า n8n</h3>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span id="inspectorStatusText" class="text-slate-300">พร้อมประมวลผล</span>
+            <span id="sessionPenaltyBadge" class="bg-red-600 text-white font-bold px-2 py-0.5 rounded text-[11px]">หักสะสม Session: 0 แต้ม</span>
+          </div>
+        </div>
+
+        <div id="latestSlaBanner" class="p-4 bg-slate-50 border-b border-slate-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <span id="latestSlaIcon" class="text-2xl">⏳</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="latestSlaTitle" class="font-bold text-sm text-slate-800">ระบบพร้อมใช้งาน</span>
+                <span id="latestSlaBadge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">Waiting</span>
+              </div>
+              <p id="latestSlaDesc" class="text-slate-600 mt-0.5">ลองพิมพ์แชตในฝั่งลูกค้า แล้วกดส่งคำตอบในฝั่งเซลล์เพื่อดูการคำนวณกฎ SLA</p>
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-500 font-mono bg-white p-2 rounded-xl border border-slate-200" id="latestPayloadDigest">
+            Last Transaction: CHAT-1001 (7 นาที) &bull; ทันเวลา
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ================================================================= -->
+    <!-- TAB 2: EXECUTIVE NOTIFICATION SIMULATOR (จำลองแจ้งเตือนผู้บริหาร)   -->
+    <!-- ================================================================= -->
+    <div id="viewExecTab" class="hidden flex flex-col items-center gap-6">
+      
+      <!-- Top Action Controls -->
+      <div class="w-full max-w-4xl bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold text-sm text-slate-900">📱 จำลองการรับการแจ้งเตือนสรุปยอดของผู้บริหาร (Executive Digest)</h2>
+          <p class="text-xs text-slate-500">จำลองข้อความ LINE Official / Push Notification ที่ส่งอัตโนมัติรอบ 19:00 น. และ 22:00 น.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="triggerExecReport(19)" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs px-3.5 py-2 rounded-xl font-semibold transition flex items-center gap-1 shadow-xs">
+            <span>⏰ ยิงสรุปยอด 19:00 น. (เลิกงาน)</span>
+          </button>
+          <button onclick="triggerExecReport(22)" class="bg-slate-800 hover:bg-slate-700 text-white text-xs px-3.5 py-2 rounded-xl font-semibold transition flex items-center gap-1 shadow-xs">
+            <span>🌙 ยิงสรุปยอด 22:00 น. (สิ้นสุดเดินทาง)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Smartphone Mockup Preview -->
+      <div class="phone-mockup flex flex-col">
+        <!-- Notch -->
+        <div class="phone-notch"></div>
+
+        <!-- Phone Status Bar -->
+        <div class="pt-2 px-6 pb-1 flex justify-between items-center text-[10px] font-bold text-slate-800 z-10">
+          <span>19:00</span>
+          <div class="flex items-center gap-1.5">
+            <span>5G</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <!-- LINE Chat Mockup Container -->
+        <div class="flex-1 flex flex-col bg-[#849EB5] overflow-hidden">
+          
+          <!-- LINE Chat Header -->
+          <div class="bg-[#2B3642] text-white px-4 py-2.5 flex items-center justify-between shadow-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="text-xs text-slate-400">‹</span>
+              <div class="w-7 h-7 rounded-full bg-emerald-500 flex items-center justify-center text-xs font-bold">
+                🤖
+              </div>
+              <div>
+                <div class="font-bold text-xs">LINE SLA Audit Bot</div>
+                <div class="text-[9px] text-emerald-400">● ทำงานอัตโนมัติ (n8n Engine)</div>
+              </div>
+            </div>
+            <span class="text-xs text-slate-300">≡</span>
+          </div>
+
+          <!-- LINE Message Thread -->
+          <div class="flex-1 p-3 overflow-y-auto space-y-3">
+            
+            <div class="text-center my-1">
+              <span class="text-[9px] bg-black/20 text-white px-2.5 py-0.5 rounded-full font-medium" id="lineHeaderDate">
+                7 ต.ค. 2569 &bull; 19:00 น.
+              </span>
+            </div>
+
+            <!-- LINE Flex Message Card (The Executive Report) -->
+            <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden text-xs max-w-[330px] mx-auto animate-in fade-in duration-300">
+              
+              <!-- Card Header -->
+              <div class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-3.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="bg-emerald-500 text-slate-950 text-[9px] font-bold px-2 py-0.5 rounded-full uppercase">Daily Summary</span>
+                  <span class="text-[10px] text-slate-400" id="cardReportTimeText">รอบ 19:00 น.</span>
+                </div>
+                <h3 class="font-bold text-sm">📊 สรุปผลการตอบแชตของเซลล์</h3>
+                <p class="text-[10px] text-slate-300">ทีมเซลล์ 5 คน &bull; ครอบคลุม 2 เพจ</p>
+              </div>
+
+              <!-- Key Metrics Grid -->
+              <div class="p-3 bg-slate-50 border-b border-slate-200 grid grid-cols-3 gap-2 text-center">
+                <div class="bg-white p-2 rounded-xl border border-red-200 shadow-2xs">
+                  <div class="text-[9px] font-bold text-red-600 uppercase">หักแต้มรวม</div>
+                  <div id="lineKpiPenalty" class="font-bold text-base text-red-600 font-mono">5</div>
+                  <div class="text-[8px] text-slate-400">10:00-19:00</div>
+                </div>
+
+                <div class="bg-white p-2 rounded-xl border border-amber-200 shadow-2xs">
+                  <div class="text-[9px] font-bold text-amber-600 uppercase">ช้าเดินทาง</div>
+                  <div id="lineKpiDelay" class="font-bold text-base text-amber-600 font-mono">4</div>
+                  <div class="text-[8px] text-slate-400">ไม่หักแต้ม</div>
+                </div>
+
+                <div class="bg-white p-2 rounded-xl border border-indigo-200 shadow-2xs">
+                  <div class="text-[9px] font-bold text-indigo-600 uppercase">ตอบกะดึก</div>
+                  <div id="lineKpiNight" class="font-bold text-base text-indigo-600 font-mono">4</div>
+                  <div class="text-[8px] text-slate-400">22:00-08:00</div>
+                </div>
+              </div>
+
+              <!-- Individual Breakdown List (5 Reps) -->
+              <div class="p-3 space-y-2">
+                <div class="text-[10px] font-bold text-slate-700 flex justify-between items-center">
+                  <span>🏆 รายละเอียดผลงานรายเซลล์:</span>
+                  <span class="text-[9px] text-slate-400">ดูแล / หัก / ช้า / ดึก</span>
+                </div>
+
+                <div class="space-y-1.5" id="lineSalesListContainer">
+                  <!-- Rendered dynamically -->
+                </div>
+              </div>
+
+              <!-- AI Insight Section -->
+              <div class="p-3 bg-indigo-50/70 border-t border-indigo-100 text-[10px] text-indigo-950">
+                <div class="font-bold flex items-center gap-1 mb-0.5 text-indigo-900">
+                  <span>💡 AI Executive Insight:</span>
+                </div>
+                <p class="leading-relaxed" id="lineAiInsightText">
+                  ช่วงเวลา 17:00-18:30 น. มีแชตสอบถามโปรโมชั่นเข้ามาหนาแน่นที่สุด ทำให้เซลล์ตอบช้าเฉลี่ย 21 นาที แนะนำเพิ่มคลังคำตอบสำเร็จรูปเพื่อลดแต้มหัก
+                </p>
+              </div>
+
+              <!-- Footer Button -->
+              <div class="p-2.5 bg-slate-100 border-t border-slate-200 text-center">
+                <a href="dashboard_preview.html" target="_blank" class="block w-full py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-[11px] font-bold transition">
+                  เปิดดู Dashboard ฉบับเต็ม ↗
+                </a>
+              </div>
+
+            </div>
+
+          </div>
+
+          <!-- LINE Input bar dummy -->
+          <div class="bg-white p-2 flex items-center gap-2 border-t border-slate-200">
+            <span class="text-slate-400 text-sm">➕</span>
+            <div class="flex-1 bg-slate-100 py-1.5 px-3 rounded-full text-[10px] text-slate-400">
+              ตอบกลับบอท...
+            </div>
+            <span class="text-slate-400 text-sm">🎤</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- Application Logic Script -->
+  <script>
+    const TEST_URL = 'http://localhost:5678/webhook-test/chat-sla-events';
+    const PROD_URL = 'http://localhost:5678/webhook/chat-sla-events';
+
+    let webhookUrl = localStorage.getItem('chat_sla_webhook_url') || TEST_URL;
+    let currentMode = webhookUrl.includes('webhook-test') ? 'test' : 'prod';
+    let currentSalesId = 'S01';
+    let currentSimulatedTime = '10:15';
+    let currentDuration = 7;
+    let chatCounter = 1001;
+    let auditLogs = [];
+
+    const salesDirectory = {
+      'S01': 'สมชาย (Somchai)',
+      'S02': 'สุดา (Suda)',
+      'S03': 'อนันต์ (Anan)',
+      'S04': 'พิมพ์ (Pim)',
+      'S05': 'กรณ์ (Korn)'
+    };
+
+    // Messages history per conversation
+    let chatConversation = [
+      { sender: 'customer', text: 'สินค้าตัวนี้มีโปรโมชั่นไหมครับ กำลังสนใจสั่ง 2 ชิ้น', time: '10:15' },
+      { sender: 'sales', text: 'สวัสดีครับคุณลูกค้า มีโปรโมชั่นลด 10% ถึงสิ้นเดือนครับ จัดส่งฟรีด้วยครับผม 😊', time: '10:22', duration: 7 }
+    ];
+
+    window.onload = function() {
+      applyWebhookMode(currentMode);
+      loadAuditLogs();
+      renderChatConversation();
+      updateSlaPredictionUI();
+      renderLineMockup(19);
+    };
+
+    function switchMainTab(tab) {
+      const vChat = document.getElementById('viewChatTab');
+      const vExec = document.getElementById('viewExecTab');
+      const bChat = document.getElementById('navTabChat');
+      const bExec = document.getElementById('navTabExec');
+
+      if (tab === 'chat') {
+        vChat.classList.remove('hidden');
+        vExec.classList.add('hidden');
+        bChat.className = 'px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold transition flex items-center gap-1.5 shadow-xs';
+        bExec.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition flex items-center gap-1.5';
+      } else {
+        vChat.classList.add('hidden');
+        vExec.classList.remove('hidden');
+        bExec.className = 'px-3 py-1.5 rounded-lg bg-blue-600 text-white font-semibold transition flex items-center gap-1.5 shadow-xs';
+        bChat.className = 'px-3 py-1.5 rounded-lg text-slate-300 hover:text-white transition flex items-center gap-1.5';
+        renderLineMockup(19);
+      }
+    }
+
+    function switchWebhookMode(mode) {
+      currentMode = mode;
+      webhookUrl = (mode === 'test') ? TEST_URL : PROD_URL;
+      localStorage.setItem('chat_sla_webhook_url', webhookUrl);
+      applyWebhookMode(mode);
+      showNetBanner(`🔄 สลับไปใช้ ${mode === 'test' ? 'Test Mode (/webhook-test/...)' : 'Production Mode (/webhook/...)'} แล้ว`, 'info');
+    }
+
+    function applyWebhookMode(mode) {
+      document.getElementById('activeWebhookUrl').value = webhookUrl;
+      const bTest = document.getElementById('btnModeTest');
+      const bProd = document.getElementById('btnModeProd');
+      if (mode === 'test') {
+        bTest.className = 'px-2.5 py-1 rounded-md bg-amber-600 text-white font-semibold transition flex items-center gap-1';
+        bProd.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition flex items-center gap-1';
+      } else {
+        bProd.className = 'px-2.5 py-1 rounded-md bg-emerald-600 text-white font-semibold transition flex items-center gap-1';
+        bTest.className = 'px-2.5 py-1 rounded-md text-slate-400 hover:text-white transition flex items-center gap-1';
+      }
+    }
+
+    function onActiveUrlInput(val) {
+      if (val && val.trim()) {
+        webhookUrl = val.trim();
+        localStorage.setItem('chat_sla_webhook_url', webhookUrl);
+      }
+    }
+
+    function saveActiveUrlManual() {
+      const val = document.getElementById('activeWebhookUrl').value.trim();
+      if (val) {
+        webhookUrl = val;
+        localStorage.setItem('chat_sla_webhook_url', webhookUrl);
+        currentMode = val.includes('webhook-test') ? 'test' : 'prod';
+        applyWebhookMode(currentMode);
+        showNetBanner('💾 บันทึก Webhook URL สำเร็จ: ' + val, 'success');
+      }
+    }
+
+    function showNetBanner(msg, type = 'info') {
+      const banner = document.getElementById('netStatusBanner');
+      const txt = document.getElementById('netStatusText');
+      txt.textContent = msg;
+      if (type === 'success') {
+        banner.className = 'px-4 py-2 text-xs border-b bg-emerald-600 text-white flex justify-between items-center';
+      } else if (type === 'error') {
+        banner.className = 'px-4 py-2 text-xs border-b bg-red-600 text-white flex justify-between items-center';
+      } else if (type === 'warn') {
+        banner.className = 'px-4 py-2 text-xs border-b bg-amber-600 text-white flex justify-between items-center';
+      } else {
+        banner.className = 'px-4 py-2 text-xs border-b bg-blue-700 text-white flex justify-between items-center';
+      }
+      banner.classList.remove('hidden');
+      setTimeout(() => banner.classList.add('hidden'), 7000);
+    }
+
+    function dismissNetBanner() {
+      document.getElementById('netStatusBanner').classList.add('hidden');
+    }
+
+    async function sendTestPingToN8n() {
+      showNetBanner('⏳ กำลังยิงสัญญาณทดสอบเข้า ' + webhookUrl + '...', 'info');
+      const payload = {
+        event_type: "ping_test",
+        chat_id: "PING-" + Date.now(),
+        page_id: "PAGE-01",
+        sales_id: currentSalesId,
+        sales_name: salesDirectory[currentSalesId],
+        customer_message: "สัญญาณทดสอบการเชื่อมต่อจากหน้าเว็บ Webhook Ping Test",
+        agent_reply_message: "รับทราบสัญญาณทดสอบเรียบร้อยครับ",
+        inbound_time: new Date().toISOString(),
+        outbound_time: new Date(Date.now() + 5*60*1000).toISOString(),
+        duration_minutes: 5,
+        is_bot_auto_reply: false
+      };
+
+      try {
+        const res = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          showNetBanner('🎉 n8n ได้รับข้อมูลแล้ว (HTTP 200 OK)! สัญญาณขึ้นสีเขียวใน n8n ทันที', 'success');
+        } else if (res.status === 404) {
+          showNetBanner(`⚠️ n8n ส่งกลับ 404 Not Found! แนะนำ: หากกำลังกดปุ่ม 'Execute workflow' ให้กดสลับเป็น 'Test Mode' สีส้มด้านบน`, 'warn');
+        } else {
+          showNetBanner(`⚠️ n8n ส่งกลับ HTTP ${res.status}`, 'warn');
+        }
+      } catch (err) {
+        showNetBanner(`❌ ไม่สามารถเชื่อมต่อ ${webhookUrl} ได้ โปรดเช็กว่า n8n กำลังรันอยู่หรือไม่`, 'error');
+      }
+    }
+
+    // Page Change
+    function onPageDropdownChange(pageId) {
+      const isP1 = pageId === 'PAGE-01';
+      document.getElementById('customerPageHeaderTitle').textContent = isP1 ? 'PAGE-01: TechGadget TH' : 'PAGE-02: BeautyCare TH';
+      document.getElementById('customerPageAvatar').textContent = isP1 ? '📱' : '💄';
+      document.getElementById('salesTicketTitle').textContent = `ลูกค้า: คุณกมลวรรณ (${pageId})`;
+      document.getElementById('salesTicketPageBadge').textContent = pageId;
+    }
+
+    // Time Preset for Customer
+    function setCustomerTimePreset(timeStr) {
+      currentSimulatedTime = timeStr;
+      const dec = parseFloat(timeStr.replace(':', '.')) || 10.15;
+      const badge = document.getElementById('custTimeTagBadge');
+
+      if (dec >= 10.0 && dec < 19.0) {
+        badge.textContent = `${timeStr} น. (10:00-19:00 เวลาทำงาน - เสี่ยงหักแต้ม)`;
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-800';
+      } else if ((dec >= 8.0 && dec < 10.0) || (dec >= 19.0 && dec < 22.0)) {
+        badge.textContent = `${timeStr} น. (ช่วงเดินทาง 08-10 หรือ 19-22 - ไม่หักแต้ม)`;
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800';
+      } else {
+        badge.textContent = `${timeStr} น. (22:00-08:00 กะดึก - สถิติพิเศษ)`;
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-800';
+      }
+      updateSlaPredictionUI();
+    }
+
+    function fillCustInput(txt) {
+      document.getElementById('custChatInput').value = txt;
+    }
+
+    // Render Chat Bubbles
+    function renderChatConversation() {
+      const cStream = document.getElementById('customerBubblesStream');
+      const sStream = document.getElementById('salesBubblesStream');
+      cStream.innerHTML = '';
+      sStream.innerHTML = '';
+
+      chatConversation.forEach(msg => {
+        // Customer View
+        const cRow = document.createElement('div');
+        if (msg.sender === 'customer') {
+          cRow.className = 'flex justify-end';
+          cRow.innerHTML = `
+            <div class="bg-blue-600 text-white p-3 rounded-2xl rounded-tr-xs shadow-2xs max-w-[80%] text-xs">
+              <p>${msg.text}</p>
+              <div class="text-[9px] text-blue-200 text-right mt-1 flex items-center justify-end gap-1">
+                <span>${msg.time} น.</span>
+                <span>✓✓ อ่านแล้ว</span>
+              </div>
+            </div>
+          `;
+        } else {
+          cRow.className = 'flex items-start gap-2.5';
+          cRow.innerHTML = `
+            <div class="w-7 h-7 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center font-bold">S</div>
+            <div class="bg-white p-3 rounded-2xl rounded-tl-xs shadow-2xs border border-slate-200 max-w-[80%] text-xs text-slate-800">
+              <p>${msg.text}</p>
+              <span class="text-[9px] text-slate-400 block mt-1">${msg.time} น. &bull; เซลล์ ${currentSalesId}</span>
+            </div>
+          `;
+        }
+        cStream.appendChild(cRow);
+
+        // Sales View (Mirror)
+        const sRow = document.createElement('div');
+        if (msg.sender === 'customer') {
+          sRow.className = 'flex items-start gap-2.5';
+          sRow.innerHTML = `
+            <div class="w-7 h-7 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">C</div>
+            <div class="bg-white p-3 rounded-2xl rounded-tl-xs shadow-2xs border border-slate-200 max-w-[80%] text-xs text-slate-800">
+              <p>${msg.text}</p>
+              <span class="text-[9px] text-slate-400 block mt-1">${msg.time} น. &bull; ลูกค้าส่งเข้ามา</span>
+            </div>
+          `;
+        } else {
+          sRow.className = 'flex justify-end';
+          sRow.innerHTML = `
+            <div class="bg-emerald-600 text-white p-3 rounded-2xl rounded-tr-xs shadow-2xs max-w-[80%] text-xs">
+              <p>${msg.text}</p>
+              <div class="text-[9px] text-emerald-200 text-right mt-1 flex items-center justify-end gap-1">
+                <span>${msg.time} น. (ใช้เวลา ${msg.duration || 7} น.)</span>
+                <span>✓ ส่งแล้ว</span>
+              </div>
+            </div>
+          `;
+        }
+        sStream.appendChild(sRow);
+      });
+
+      // Scroll to bottom
+      document.getElementById('customerChatThread').scrollTop = document.getElementById('customerChatThread').scrollHeight;
+      document.getElementById('salesChatThread').scrollTop = document.getElementById('salesChatThread').scrollHeight;
+    }
+
+    // Customer sends message
+    function sendCustChatMsg() {
+      const input = document.getElementById('custChatInput');
+      const txt = input.value.trim();
+      if (!txt) return;
+
+      chatConversation.push({
+        sender: 'customer',
+        text: txt,
+        time: currentSimulatedTime
+      });
+      input.value = '';
+      renderChatConversation();
+
+      // Trigger Inbound Webhook event to n8n
+      const payload = {
+        event_type: "customer_message_inbound",
+        chat_id: 'CHAT-' + chatCounter,
+        page_id: document.getElementById('custPageSelect').value,
+        sales_id: currentSalesId,
+        sales_name: salesDirectory[currentSalesId],
+        customer_name: "คุณกมลวรรณ",
+        customer_message: txt,
+        inbound_time: new Date().toISOString(),
+        is_bot_auto_reply: false
+      };
+
+      fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(payload)
+      }).catch(e => {});
+
+      updateSlaPredictionUI();
+    }
+
+    function switchSalesAgent(sid) {
+      currentSalesId = sid;
+      document.getElementById('currentSalesInfo').textContent = `เซลล์ที่กำลังเข้าเวร: ${sid} ${salesDirectory[sid]}`;
+      ['S01', 'S02', 'S03', 'S04', 'S05'].forEach(s => {
+        const btn = document.getElementById('tab' + s);
+        if (s === sid) {
+          btn.className = 'px-2 py-1 rounded-lg bg-emerald-500 text-white font-bold transition';
+        } else {
+          btn.className = 'px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition';
+        }
+      });
+      updateSlaPredictionUI();
+    }
+
+    function setSimulatedDuration(mins) {
+      currentDuration = mins;
+      const tag = document.getElementById('selectedDurationTag');
+      tag.textContent = `${mins} นาที ${mins > 15 ? '(เกิน 15 นาที)' : '(ทันเวลา)'}`;
+      if (mins > 15) {
+        tag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-red-100 text-red-800 font-mono';
+      } else {
+        tag.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono';
+      }
+      updateSlaPredictionUI();
+    }
+
+    function updateSlaPredictionUI() {
+      const dec = parseFloat(currentSimulatedTime.replace(':', '.')) || 10.15;
+      const pill = document.getElementById('slaCountdownPill');
+      const hint = document.getElementById('slaPredictionHint');
+      const lastCustMsg = chatConversation.filter(m => m.sender === 'customer').pop();
+      const isSticker = lastCustMsg && (lastCustMsg.text.includes('สติกเกอร์') || lastCustMsg.text.includes('ขอบคุณ'));
+
+      if (isSticker) {
+        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-200 text-slate-800 border border-slate-300 font-bold text-xs';
+        hint.textContent = '(AI กรองสติกเกอร์ ไม่หักแต้ม)';
+      } else if (dec >= 10.0 && dec < 19.0) {
+        if (currentDuration > 15) {
+          pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-100 text-red-800 border border-red-300 font-bold text-xs animate-pulse';
+          hint.textContent = '🚨 เกิน 15 นาที (หัก 1 แต้ม)';
+        } else {
+          pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs';
+          hint.textContent = '✅ ทันเวลา 15 นาที';
+        }
+      } else if ((dec >= 8.0 && dec < 10.0) || (dec >= 19.0 && dec < 22.0)) {
+        if (currentDuration > 15) {
+          pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs';
+          hint.textContent = '🚗 ช้าช่วงเดินทาง (ไม่หักแต้ม)';
+        } else {
+          pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs';
+          hint.textContent = '✅ ทันเวลาช่วงเดินทาง';
+        }
+      } else {
+        pill.className = 'flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold text-xs';
+        hint.textContent = '🌙 กะดึก (บันทึกสถิติพิเศษ)';
+      }
+    }
+
+    function triggerAiDraft() {
+      const lastCustMsg = chatConversation.filter(m => m.sender === 'customer').pop();
+      const txt = lastCustMsg ? lastCustMsg.text : '';
+      let draft = 'ยินดีให้บริการครับคุณลูกค้า สอบถามรายละเอียดเพิ่มเติมได้เลยนะครับ';
+
+      if (txt.includes('สติกเกอร์') || txt.includes('ขอบคุณ')) {
+        draft = 'ขอบพระคุณมากครับที่ไว้วางใจ ยินดีให้บริการเสมอครับผม หากมีข้อสงสัยทักมาได้ตลอดนะครับ 😊';
+      } else if (txt.includes('ราคา') || txt.includes('โปร')) {
+        draft = 'สวัสดีครับ รุ่นนี้มีโปรโมชั่นลด 10% ถึงสิ้นเดือนนี้ พร้อมส่งฟรีครับ สนใจรับสเปกไหนดีครับ?';
+      } else if (txt.includes('สต็อก') || txt.includes('ส่ง')) {
+        draft = 'มีของพร้อมส่งทันทีครับ โอนชำระเงินก่อน 13:00 น. จัดส่งรอบวันนี้เลยครับผม';
+      }
+
+      document.getElementById('salesReplyInput').value = draft;
+    }
+
+    async function submitSalesReply() {
+      const input = document.getElementById('salesReplyInput');
+      const replyText = input.value.trim() || 'รับเรื่องดูแลให้ครับ';
+      input.value = '';
+
+      chatConversation.push({
+        sender: 'sales',
+        text: replyText,
+        time: '10:30',
+        duration: currentDuration
+      });
+      renderChatConversation();
+
+      // Determine local SLA logic
+      const dec = parseFloat(currentSimulatedTime.replace(':', '.')) || 10.15;
+      const lastCustMsg = chatConversation.filter(m => m.sender === 'customer').slice(-2, -1)[0];
+      const isSticker = lastCustMsg && (lastCustMsg.text.includes('สติกเกอร์') || lastCustMsg.text.includes('ขอบคุณ'));
+
+      let status = 'ทันเวลา';
+      let penalty = 0;
+      let windowName = '';
+
+      if (dec >= 10.0 && dec < 19.0) {
+        windowName = '10:00-19:00 (เวลาทำงาน)';
+        if (isSticker) { status = 'ยกเว้น SLA (AI กรอง)'; penalty = 0; }
+        else if (currentDuration > 15) { status = 'หักแต้ม (เกิน 15 นาที)'; penalty = 1; }
+        else { status = 'ทันเวลา'; penalty = 0; }
+      } else if ((dec >= 8.0 && dec < 10.0) || (dec >= 19.0 && dec < 22.0)) {
+        windowName = 'ช่วงเดินทาง (08-10 หรือ 19-22)';
+        if (currentDuration > 15) { status = 'ล่าช้าช่วงเดินทาง (ไม่หักแต้ม)'; penalty = 0; }
+        else { status = 'ทันเวลา'; penalty = 0; }
+      } else {
+        windowName = '22:00-08:00 (นอกเวลาทำการ)';
+        status = 'ตอบกะดึก (บันทึกสถิติพิเศษ)';
+        penalty = 0;
+      }
+
+      // Record in audit log
+      const logItem = {
+        chatId: 'CHAT-' + chatCounter,
+        pageId: document.getElementById('custPageSelect').value,
+        salesId: currentSalesId,
+        inbound: currentSimulatedTime,
+        outbound: '10:30',
+        duration: currentDuration,
+        window: windowName,
+        status: status,
+        penalty: penalty,
+        intent: isSticker ? 'สติกเกอร์/ขอบคุณ' : 'สอบถามสินค้า'
+      };
+
+      auditLogs.unshift(logItem);
+      localStorage.setItem('chat_sla_audit_logs', JSON.stringify(auditLogs));
+
+      // Send to n8n Webhook
+      const payload = {
+        event_type: "chat_reply_completed",
+        chat_id: logItem.chatId,
+        page_id: logItem.pageId,
+        sales_id: currentSalesId,
+        sales_name: salesDirectory[currentSalesId],
+        customer_name: "คุณกมลวรรณ",
+        customer_message: lastCustMsg ? lastCustMsg.text : '',
+        agent_reply_message: replyText,
+        inbound_time: new Date().toISOString(),
+        outbound_time: new Date(Date.now() + currentDuration * 60000).toISOString(),
+        duration_minutes: currentDuration,
+        is_bot_auto_reply: false
+      };
+
+      fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify(payload)
+      }).catch(e => {});
+
+      // Update Inspector UI
+      updateInspectorUI(logItem);
+
+      chatCounter++;
+    }
+
+    function updateInspectorUI(item) {
+      const banner = document.getElementById('latestSlaBanner');
+      const icon = document.getElementById('latestSlaIcon');
+      const title = document.getElementById('latestSlaTitle');
+      const badge = document.getElementById('latestSlaBadge');
+      const desc = document.getElementById('latestSlaDesc');
+      const digest = document.getElementById('latestPayloadDigest');
+
+      let totalPenalties = auditLogs.reduce((acc, r) => acc + (parseInt(r.penalty) || 0), 0);
+      document.getElementById('sessionPenaltyBadge').textContent = `หักสะสม Session: ${totalPenalties} แต้ม`;
+
+      digest.textContent = `${item.chatId} &bull; ${item.salesId} &bull; ใช้เวลา ${item.duration} น. &bull; ${item.status}`;
+
+      if (item.penalty > 0) {
+        banner.className = 'p-4 bg-red-50/80 border-b border-red-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3';
+        icon.textContent = '🚨';
+        title.textContent = `หัก 1 แต้ม! เซลล์ ${item.salesId} (${salesDirectory[item.salesId]})`;
+        badge.textContent = '-1 PENALTY';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-red-600 text-white';
+        desc.textContent = `ตอบเกิน 15 นาที (${item.duration} น.) ในช่วงเวลาทำงานหลัก 10:00-19:00 น.`;
+      } else if (item.status.includes('ล่าช้า')) {
+        banner.className = 'p-4 bg-amber-50/80 border-b border-amber-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3';
+        icon.textContent = '🚗';
+        title.textContent = `ตอบล่าช้าช่วงเดินทาง (ไม่หักแต้ม) - เซลล์ ${item.salesId}`;
+        badge.textContent = 'COMMUTE DELAY';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-white';
+        desc.textContent = `ตอบเกิน 15 นาที (${item.duration} น.) ช่วงเดินทางไป-กลับ ไม่หักคะแนนแต่บันทึกสถิติ`;
+      } else if (item.status.includes('กะดึก')) {
+        banner.className = 'p-4 bg-indigo-50/80 border-b border-indigo-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3';
+        icon.textContent = '🌙';
+        title.textContent = `ตอบกะดึกนอกเวลา - เซลล์ ${item.salesId}`;
+        badge.textContent = 'NIGHT ACTIVE';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-600 text-white';
+        desc.textContent = `ตอบแชตนอกเวลา 22:00-08:00 น. บันทึกสถิติความขยันของเซลล์`;
+      } else {
+        banner.className = 'p-4 bg-emerald-50/80 border-b border-emerald-200 text-xs flex flex-col md:flex-row md:items-center justify-between gap-3';
+        icon.textContent = '✅';
+        title.textContent = `ตอบทันเวลา! เซลล์ ${item.salesId}`;
+        badge.textContent = 'ON TIME';
+        badge.className = 'text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-600 text-white';
+        desc.textContent = `ตอบภายใน ${item.duration} นาที ตามเกณฑ์มาตรฐาน SLA 15 นาที`;
+      }
+    }
+
+    // Render LINE Executive Mockup Card
+    function renderLineMockup(hour) {
+      document.getElementById('cardReportTimeText').textContent = `รอบ ${hour}:00 น.`;
+      document.getElementById('lineHeaderDate').textContent = `7 ต.ค. 2569 &bull; ${hour}:00 น.`;
+
+      const logs = auditLogs.length ? auditLogs : getInitialBaselineLogs();
+
+      let totalPenalty = 0;
+      let totalDelay = 0;
+      let totalNight = 0;
+
+      const salesMap = {
+        'S01': { total: 0, penalty: 0, delay: 0, night: 0 },
+        'S02': { total: 0, penalty: 0, delay: 0, night: 0 },
+        'S03': { total: 0, penalty: 0, delay: 0, night: 0 },
+        'S04': { total: 0, penalty: 0, delay: 0, night: 0 },
+        'S05': { total: 0, penalty: 0, delay: 0, night: 0 }
+      };
+
+      logs.forEach(r => {
+        const p = parseInt(r.penalty) || 0;
+        totalPenalty += p;
+        if (r.status && r.status.includes('ล่าช้า')) totalDelay++;
+        if (r.status && r.status.includes('กะดึก')) totalNight++;
+
+        if (salesMap[r.salesId]) {
+          salesMap[r.salesId].total++;
+          salesMap[r.salesId].penalty += p;
+          if (r.status && r.status.includes('ล่าช้า')) salesMap[r.salesId].delay++;
+          if (r.status && r.status.includes('กะดึก')) salesMap[r.salesId].night++;
+        }
+      });
+
+      document.getElementById('lineKpiPenalty').textContent = totalPenalty;
+      document.getElementById('lineKpiDelay').textContent = totalDelay;
+      document.getElementById('lineKpiNight').textContent = totalNight;
+
+      const container = document.getElementById('lineSalesListContainer');
+      container.innerHTML = '';
+
+      ['S01', 'S02', 'S03', 'S04', 'S05'].forEach(sid => {
+        const s = salesMap[sid];
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between p-1.5 bg-slate-50 rounded-lg border border-slate-100 text-[10px]';
+        row.innerHTML = `
+          <div class="flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full ${s.penalty > 0 ? 'bg-red-500' : 'bg-emerald-500'}"></span>
+            <span class="font-bold text-slate-800">${sid} (${salesDirectory[sid].split(' ')[0]})</span>
+          </div>
+          <div class="font-mono text-slate-600 flex items-center gap-2">
+            <span>${s.total} แชต</span>
+            <span class="font-bold ${s.penalty > 0 ? 'text-red-600' : 'text-slate-400'}">-${s.penalty}</span>
+            <span class="text-amber-600 font-medium">${s.delay}</span>
+            <span class="text-indigo-600 font-medium">${s.night}</span>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function triggerExecReport(hour) {
+      renderLineMockup(hour);
+      showNetBanner(`📱 จำลองส่งการแจ้งเตือนสรุปยอดผู้บริหารรอบ ${hour}:00 น. เรียบร้อยแล้ว`, 'success');
+    }
+
+    function loadAuditLogs() {
+      const raw = localStorage.getItem('chat_sla_audit_logs');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            auditLogs = parsed;
+            return;
+          }
+        } catch(e) {}
+      }
+      auditLogs = getInitialBaselineLogs();
+      localStorage.setItem('chat_sla_audit_logs', JSON.stringify(auditLogs));
+    }
+
+    function getInitialBaselineLogs() {
+      return [
+        { chatId: 'CHAT-1001', pageId: 'PAGE-01', salesId: 'S01', inbound: '10:15', outbound: '10:22', duration: 7, window: '10:00-19:00 (เวลาทำงาน)', status: 'ทันเวลา', penalty: 0, intent: 'สอบถามราคา' },
+        { chatId: 'CHAT-1006', pageId: 'PAGE-01', salesId: 'S01', inbound: '10:45', outbound: '11:08', duration: 23, window: '10:00-19:00 (เวลาทำงาน)', status: 'หักแต้ม (เกิน 15 นาที)', penalty: 1, intent: 'สอบถามสเปก' },
+        { chatId: 'CHAT-1012', pageId: 'PAGE-02', salesId: 'S02', inbound: '08:45', outbound: '09:25', duration: 40, window: '08:00-10:00 (ช่วงเดินทาง)', status: 'ล่าช้าช่วงเดินทาง (ไม่หักแต้ม)', penalty: 0, intent: 'สอบถามส่วนผสม' },
+        { chatId: 'CHAT-1020', pageId: 'PAGE-02', salesId: 'S05', inbound: '23:45', outbound: '00:15', duration: 30, window: '22:00-08:00 (นอกเวลาทำการ)', status: 'ตอบกะดึก (บันทึกสถิติพิเศษ)', penalty: 0, intent: 'สอบถามสต็อก' },
+      ];
+    }
+  </script>
+
+</body>
+</html>

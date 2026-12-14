@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Chat & Google Sheets SLA Simulator (Dual-Pane Chat)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Prompt & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    
+    .chat-scroll {
+      height: 380px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    .table-scroll {
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    
+    .pulse-dot {
+      animation: pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .3; transform: scale(0.9); }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col antialiased">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-50 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      
+      <!-- Brand & Auto-Sync Status -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 text-xl font-bold shadow-inner">
+          💬
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">ห้องแชตจำลอง 2 ฝั่ง (เชื่อมต่อ Google Sheet แบบ Auto-Sync)</h1>
+            <span id="server-sync-status" class="bg-slate-800 text-slate-400 border border-slate-700 text-[11px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-slate-500"></span> ตรวจสอบการเชื่อมต่อ...
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">จำลองพิมพ์แชตคุยกันจริง 2 ฝั่ง (ลูกค้า & เซลล์ 5 คน 2 เพจ) &bull; ส่งข้อมูลลง Google Sheet อัตโนมัติ</p>
+        </div>
+      </div>
+
+      <!-- Action & Navigation Buttons -->
+      <div class="flex items-center flex-wrap gap-2 text-xs">
+        <a href="https://docs.google.com/spreadsheets/d/1nwwBTDBgPVC0WH_K_vg8SAEe7tNsJyT-fpq9ZlZ8DAs/edit?gid=0#gid=0" 
+           target="_blank" 
+           class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3.5 py-1.5 rounded-lg shadow-sm transition">
+          <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14H7v-2h5v2zm5-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+          เปิด Google Sheet (chat_data) ↗
+        </a>
+        <a href="index.html" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition">
+          📱 หน้าหลัก Dual-Chat
+        </a>
+        <a href="dashboard_preview.html" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-3 py-1.5 rounded-lg transition">
+          📈 ดู Dashboard
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Live Connection Alert Banner -->
+  <div class="bg-gradient-to-r from-emerald-950 via-slate-900 to-slate-900 text-emerald-100 border-b border-emerald-800/40 px-4 py-2 text-xs">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center flex-wrap gap-2">
+        <span class="text-emerald-400 font-bold flex items-center gap-1">
+          <span>⚡</span> Live Google Sheet Connection:
+        </span>
+        <code class="bg-slate-800 text-emerald-300 px-2 py-0.5 rounded font-mono border border-emerald-800/60 text-[11px]">1nwwBTDBgPVC0WH_K_vg8SAEe7tNsJyT-fpq9ZlZ8DAs</code>
+        <span class="text-slate-400">• แท็บเป้าหมาย:</span>
+        <span class="font-bold text-white bg-emerald-800/60 px-2 py-0.5 rounded text-[11px]">chat_data (11 คอลัมน์)</span>
+      </div>
+      <div class="text-slate-300 flex items-center gap-3">
+        <span class="hidden md:inline">เกณฑ์ SLA 15 นาที • 5 เซลล์ (sale 1-5) • 2 เพจ (Page 1, Page 2)</span>
+        <button type="button" onclick="checkServerStatus(true)" class="text-emerald-400 hover:text-emerald-300 underline text-[11px]">
+          รีเฟรชสถานะ ⟳
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-5 flex-1 w-full flex flex-col gap-5">
+
+    <!-- ========================================================================= -->
+    <!-- DUAL-PANE CHAT CONVERSATION (หน้าต่างแชตคุยกัน 2 ฝั่ง เสมือนจริง)          -->
+    <!-- ========================================================================= -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+      
+      <!-- ======================================================= -->
+      <!-- PANE 1: CUSTOMER CHAT WINDOW (ฝั่งลูกค้า)              -->
+      <!-- ======================================================= -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+        
+        <!-- Customer Pane Header -->
+        <div class="p-3.5 bg-gradient-to-r from-blue-600 to-indigo-700 text-white flex items-center justify-between shadow-xs">
+          <div class="flex items-center gap-3">
+            <div class="relative">
+              <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-xl shadow-inner font-bold" id="customer-avatar">
+                🛍️
+              </div>
+              <span class="w-3 h-3 bg-emerald-400 border-2 border-white rounded-full absolute bottom-0 right-0"></span>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-bold text-sm leading-tight" id="customer-header-title">Page 1: TechGadget Pro</h2>
+                <span class="bg-white/20 text-[10px] px-1.5 py-0.2 rounded font-medium">เพจร้านค้า</span>
+              </div>
+              <p class="text-[11px] text-blue-100 flex items-center gap-1.5">
+                <span>มุมมองลูกค้า (Customer)</span> &bull; 
+                <span class="font-bold text-white" id="customer-current-name-label">Customer Alpha</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- Customer Page & Name Switcher -->
+          <div class="flex items-center gap-1.5">
+            <select id="cust-page-select" onchange="onPageChange(this.value)" class="bg-blue-800 text-white text-xs px-2.5 py-1.5 rounded-xl border border-blue-400 focus:outline-none cursor-pointer">
+              <option value="Page 1">📱 Page 1 (TechGadget)</option>
+              <option value="Page 2">💄 Page 2 (BeautyCare)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Simulation Timing Bar (หัวใจสำคัญในการทดสอบ 4 ช่วงเวลา) -->
+        <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-500 font-semibold text-[11px]">⏰ เวลาลูกค้าทัก:</span>
+            <span id="cust-time-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">
+              14:10 น. (เวลาทำงาน)
+            </span>
+          </div>
+
+          <!-- Quick Time Buttons -->
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="setCustomerTimePreset('14:10')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="10:00-19:00 เวลางาน">☀️ 14:10</button>
+            <button type="button" onclick="setCustomerTimePreset('08:50')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="08:00-10:00 เดินทางเช้า">🚗 08:50</button>
+            <button type="button" onclick="setCustomerTimePreset('19:40')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="19:00-22:00 เดินทางเย็น">🚗 19:40</button>
+            <button type="button" onclick="setCustomerTimePreset('23:30')" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-slate-100 transition font-medium" title="22:00-08:00 พักผ่อน">🌙 23:30</button>
+            <button type="button" onclick="setCustomerTimeNow()" class="px-2 py-0.5 rounded-lg border bg-blue-50 text-blue-700 hover:bg-blue-100 transition text-[11px] font-medium">⏱️ ตอนนี้</button>
+          </div>
+        </div>
+
+        <!-- Customer Chat Message Thread -->
+        <div class="chat-scroll p-4 space-y-3 bg-slate-50/70" id="customer-chat-thread">
+          
+          <!-- Date Divider -->
+          <div class="text-center my-1">
+            <span class="text-[10px] bg-slate-200/80 text-slate-600 px-3 py-1 rounded-full font-medium" id="customer-chat-date-divider">
+              วันนี้ สนทนากับร้านค้า
+            </span>
+          </div>
+
+          <!-- Welcome Message from Page -->
+          <div class="flex items-start gap-2.5 max-w-[85%]">
+            <div class="w-7 h-7 rounded-full bg-blue-600 text-white text-[11px] flex items-center justify-center font-bold flex-shrink-0">
+              P
+            </div>
+            <div class="bg-white p-3 rounded-2xl rounded-tl-xs shadow-2xs border border-slate-200 text-xs text-slate-800">
+              <p id="welcome-bubble-msg">สวัสดีครับ ยินดีต้อนรับสู่เพจของเรา มีสินค้าชิ้นไหนสอบถามเพิ่มเติมได้เลยนะครับ แอดมินพร้อมให้บริการครับ 😊</p>
+              <span class="text-[9px] text-slate-400 block mt-1">10:00 น. &bull; Auto Greeting</span>
+            </div>
+          </div>
+
+          <!-- Dynamic Chat Bubbles (Rendered by JS) -->
+          <div id="customer-bubbles-container" class="space-y-3"></div>
+
+        </div>
+
+        <!-- Quick Question Chips -->
+        <div class="px-3 pt-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px]">
+          <span class="text-slate-400 text-[10px] font-semibold">คำถามด่วน:</span>
+          <button type="button" onclick="fillCustomerInput('สนใจรุ่น 256GB มีโปรโมชั่นแถมเคสหรือลดราคาไหมครับ')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition border border-slate-200">
+            🏷️ ถามโปรโมชั่น
+          </button>
+          <button type="button" onclick="fillCustomerInput('เซรั่มตัวนี้ผิวแพ้ง่ายใช้ได้ไหมคะ มีของพร้อมส่งไหม')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition border border-slate-200">
+            📦 ถามสต็อกพร้อมส่ง
+          </button>
+          <button type="button" onclick="fillCustomerInput('ขอใบกำกับภาษีเต็มรูปแบบในนามบริษัทได้ไหมครับ')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 transition border border-slate-200">
+            🧾 ขอใบกำกับภาษี
+          </button>
+        </div>
+
+        <!-- Customer Typing Bar -->
+        <div class="p-3 bg-white flex items-center gap-2 border-t border-slate-100">
+          <input type="text" id="cust-chat-input" placeholder="พิมพ์ข้อความในฐานะลูกค้าที่นี่ แล้วกด Enter หรือปุ่มส่ง..." onkeydown="if(event.key==='Enter') sendCustomerMessage()" class="flex-1 text-xs px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-sans">
+          
+          <button type="button" onclick="sendCustomerMessage()" class="p-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl transition shadow-xs flex items-center justify-center" title="ส่งข้อความลูกค้า">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+            </svg>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ======================================================= -->
+      <!-- PANE 2: SALES AGENT CRM WINDOW (ฝั่งเซลล์ 5 คน)        -->
+      <!-- ======================================================= -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200 flex flex-col overflow-hidden">
+        
+        <!-- Sales Pane Header & 5 Agents Selector -->
+        <div class="p-3.5 bg-gradient-to-r from-emerald-700 to-teal-800 text-white flex flex-wrap items-center justify-between gap-2 shadow-xs">
+          <div class="flex items-center gap-2.5">
+            <span class="p-2 bg-white/20 rounded-xl text-lg">🎧</span>
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="font-bold text-sm">ระบบ Social CRM เซลล์ (5 คน)</h2>
+                <span class="bg-white/20 text-[10px] px-1.5 py-0.2 rounded font-medium">Inbox รับเรื่อง</span>
+              </div>
+              <p class="text-[11px] text-emerald-100" id="sales-current-agent-label">กำลังเข้าเวร: sale 1 (Alice)</p>
+            </div>
+          </div>
+
+          <!-- 5 Sales Reps Tabs -->
+          <div class="flex items-center gap-1 bg-emerald-950/40 p-1 rounded-xl border border-emerald-600/40 text-xs">
+            <button type="button" onclick="switchSalesAgent('sale 1')" id="tab-sale-1" class="px-2 py-1 rounded-lg bg-emerald-500 text-white font-bold transition">sale 1</button>
+            <button type="button" onclick="switchSalesAgent('sale 2')" id="tab-sale-2" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">sale 2</button>
+            <button type="button" onclick="switchSalesAgent('sale 3')" id="tab-sale-3" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">sale 3</button>
+            <button type="button" onclick="switchSalesAgent('sale 4')" id="tab-sale-4" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">sale 4</button>
+            <button type="button" onclick="switchSalesAgent('sale 5')" id="tab-sale-5" class="px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition">sale 5</button>
+          </div>
+        </div>
+
+        <!-- Ticket Status & SLA Target Pill -->
+        <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+            <span class="font-bold text-slate-800" id="sales-ticket-title">ลูกค้า: Customer Alpha</span>
+            <span class="text-[10px] bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded" id="sales-ticket-page-badge">Page 1</span>
+          </div>
+
+          <!-- Dynamic SLA Target Pill -->
+          <div class="flex items-center gap-2">
+            <div id="sla-target-pill" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs transition">
+              <span>⏱️ SLA เกณฑ์ตอบกลับ:</span>
+              <span id="sla-target-text">≤ 15 นาที</span>
+              <span class="text-[10px] font-normal opacity-80" id="sla-target-hint">(เวลาทำงาน 10:00-19:00)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sales Chat Message Thread (Mirrors Customer Window) -->
+        <div class="chat-scroll p-4 space-y-3 bg-slate-50/70" id="sales-chat-thread">
+          
+          <div class="text-center my-1">
+            <span class="text-[10px] bg-slate-200 text-slate-600 px-3 py-1 rounded-full font-medium">
+              ข้อความที่ระบบจ่ายเข้ากล่องข้อความของเซลล์
+            </span>
+          </div>
+
+          <!-- Dynamic Chat Bubbles (Rendered by JS) -->
+          <div id="sales-bubbles-container" class="space-y-3"></div>
+
+        </div>
+
+        <!-- Latency / Delay Selector (จำลองความเร็วในการตอบของเซลล์) -->
+        <div class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-600 font-semibold text-[11px]">⚡ เซลล์ตอบกลับหลังผ่านไป:</span>
+            <span id="sales-latency-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono">
+              8 นาที (ทันเวลา SLA)
+            </span>
+          </div>
+
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="setResponseLatency(6)" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-emerald-50 hover:text-emerald-800 transition font-medium">🟢 ไว 6 น. (ผ่าน)</button>
+            <button type="button" onclick="setResponseLatency(12)" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-emerald-50 hover:text-emerald-800 transition font-medium">🟡 ปกติ 12 น. (ผ่าน)</button>
+            <button type="button" onclick="setResponseLatency(22)" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-rose-50 hover:text-rose-800 transition font-medium">🔴 ช้า 22 น. (หัก 1 แต้ม)</button>
+            <button type="button" onclick="setResponseLatency(35)" class="px-2 py-0.5 rounded-lg border bg-white text-[11px] hover:bg-amber-50 hover:text-amber-800 transition font-medium">🟠 เดินทาง 35 น. (ไม่หัก)</button>
+          </div>
+        </div>
+
+        <!-- Quick Sales Replies -->
+        <div class="px-3 pt-2 bg-white border-t border-slate-100 flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px]">
+          <span class="text-slate-400 text-[10px] font-semibold">คำตอบด่วน:</span>
+          <button type="button" onclick="fillSalesInput('สวัสดีครับคุณลูกค้า มีสินค้าพร้อมจัดส่งทันทีเลยครับ รับสเปกนี้ได้เลยครับ!')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition border border-slate-200">
+            ✅ พร้อมส่งทันที
+          </button>
+          <button type="button" onclick="fillSalesInput('ขออภัยที่ตอบช้านะครับ รุ่นนี้ลดราคาพิเศษ 10% พร้อมส่งฟรีวันนี้เลยครับ!')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition border border-slate-200">
+            🏷️ แจ้งโปรลดราคา
+          </button>
+          <button type="button" onclick="fillSalesInput('ยินดีออกใบกำกับภาษีเต็มรูปแบบให้เลยครับ รบกวนแจ้งข้อมูลบริษัทได้เลยครับ')" class="px-2.5 py-1 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 text-slate-700 transition border border-slate-200">
+            🧾 ยินดีออกใบกำกับ
+          </button>
+        </div>
+
+        <!-- Sales Reply Typing Bar & Direct Auto-Sync Button -->
+        <div class="p-3 bg-white flex items-center gap-2 border-t border-slate-100">
+          <input type="text" id="sales-reply-input" placeholder="พิมพ์ข้อความตอบกลับของเซลล์ที่นี่..." onkeydown="if(event.key==='Enter') submitSalesReply()" class="flex-1 text-xs px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-emerald-500 font-sans">
+          
+          <button id="btn-sales-submit" type="button" onclick="submitSalesReply()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white rounded-2xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 whitespace-nowrap">
+            <span id="btn-sales-icon">📨</span>
+            <span id="btn-sales-label">ส่ง & บันทึกลง Google Sheet ทันที</span>
+          </button>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- REAL-TIME SLA EVALUATION CARD & GOOGLE SHEET SYNC BANNER                 -->
+    <!-- ========================================================================= -->
+    <div id="latest-evaluation-card" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-lg" id="eval-icon">📊</span>
+          <h3 class="text-xs sm:text-sm font-bold text-slate-800">ผลการประเมิน SLA แชตล่าสุด (พร้อมบันทึกเข้าแท็บ chat_data)</h3>
+          <span id="eval-chat-id-badge" class="bg-slate-100 text-slate-700 font-mono text-xs px-2 py-0.5 rounded font-bold border border-slate-200">
+            Chat ID: C120
+          </span>
+        </div>
+        
+        <div class="flex items-center gap-2">
+          <span id="eval-status-pill" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300">
+            ตอบตรงเวลา (SLA ผ่าน)
+          </span>
+          <a href="https://docs.google.com/spreadsheets/d/1nwwBTDBgPVC0WH_K_vg8SAEe7tNsJyT-fpq9ZlZ8DAs/edit?gid=0#gid=0" 
+             target="_blank" 
+             class="text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-lg border border-emerald-300 flex items-center gap-1 transition">
+            เปิดดูในชีตจริง ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- 6 Key Sheet Columns Live Preview -->
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <span class="text-[10px] text-slate-500 block">เพจ & ลูกค้า</span>
+          <span id="eval-page-customer" class="font-bold text-slate-800 mt-0.5 block truncate">Page 1 &bull; Customer Alpha</span>
+        </div>
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <span class="text-[10px] text-slate-500 block">เซลล์ผู้ดูแล (Agent)</span>
+          <span id="eval-agent" class="font-bold text-blue-700 mt-0.5 block">sale 1 (Alice)</span>
+        </div>
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <span class="text-[10px] text-slate-500 block">ช่วงเวลา (Col H)</span>
+          <span id="eval-period" class="font-bold text-slate-800 mt-0.5 block">เวลาทำงาน</span>
+        </div>
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <span class="text-[10px] text-slate-500 block">นาทีตอบกลับ (Col G)</span>
+          <span id="eval-minutes" class="font-bold text-slate-800 mt-0.5 block font-mono">8 นาที</span>
+        </div>
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <span class="text-[10px] text-slate-500 block">คะแนนที่หัก (Col J)</span>
+          <span id="eval-penalty" class="font-bold text-emerald-600 mt-0.5 block font-mono text-sm">0 แต้ม</span>
+        </div>
+        <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+          <span class="text-[10px] text-slate-500 block">สถิติ (Col K)</span>
+          <span id="eval-stat" class="font-bold text-slate-700 mt-0.5 block">-</span>
+        </div>
+      </div>
+
+      <!-- Sync Status Notice -->
+      <div id="eval-sync-notice" class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-900 flex items-center justify-between">
+        <span class="flex items-center gap-1.5 font-medium">
+          <span>✅</span> <span id="eval-sync-text">ระบบ Auto-Sync พร้อมทำงาน: เมื่อส่งแชต ข้อมูลจะวิ่งเข้าแถวใหม่ของ Google Sheet ทันที</span>
+        </span>
+        <span class="text-[10px] text-emerald-700 font-mono" id="eval-sync-timestamp">พอร์ต: 3000 (Active)</span>
+      </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- KPI SUMMARY CARDS (Reflecting Google Sheets Structure)                   -->
+    <!-- ========================================================================= -->
+    <section class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      
+      <!-- Total Chats -->
+      <div class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm flex flex-col justify-between">
+        <span class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">แชตทั้งหมด (Total)</span>
+        <div class="flex items-baseline justify-between mt-2">
+          <span id="kpi-total" class="text-2xl font-bold text-slate-800">120</span>
+          <span class="text-xs text-slate-400 font-mono">รายการ</span>
+        </div>
+        <div class="mt-2 text-[10px] text-slate-400">ใน Google Sheet</div>
+      </div>
+
+      <!-- On Time (<=15 min) -->
+      <div class="bg-white rounded-xl p-3.5 border border-emerald-200/80 shadow-sm flex flex-col justify-between">
+        <span class="text-[11px] font-medium text-emerald-700 uppercase tracking-wider flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ตอบตรงเวลา
+        </span>
+        <div class="flex items-baseline justify-between mt-2">
+          <span id="kpi-ontime" class="text-2xl font-bold text-emerald-600">30</span>
+          <span class="text-[11px] text-emerald-600 font-medium">SLA ผ่าน</span>
+        </div>
+        <div class="mt-2 text-[10px] text-slate-400">≤ 15 นาที (ไม่หักคะแนน)</div>
+      </div>
+
+      <!-- Late - Penalty (>15 min in Core Hours) -->
+      <div class="bg-white rounded-xl p-3.5 border border-rose-200/80 shadow-sm flex flex-col justify-between">
+        <span class="text-[11px] font-medium text-rose-700 uppercase tracking-wider flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-rose-500"></span> ตอบล่าช้า (หักคะแนน)
+        </span>
+        <div class="flex items-baseline justify-between mt-2">
+          <span id="kpi-penalty-count" class="text-2xl font-bold text-rose-600">30</span>
+          <span class="text-[11px] text-rose-600 font-bold bg-rose-50 px-1.5 py-0.5 rounded">หัก 1 แต้ม/แชต</span>
+        </div>
+        <div class="mt-2 text-[10px] text-slate-400">เวลางาน (10:00-19:00)</div>
+      </div>
+
+      <!-- Late - Statistics (Commute Hours) -->
+      <div class="bg-white rounded-xl p-3.5 border border-amber-200/80 shadow-sm flex flex-col justify-between">
+        <span class="text-[11px] font-medium text-amber-700 uppercase tracking-wider flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span> ช่วงเดินทาง (ล่าช้า)
+        </span>
+        <div class="flex items-baseline justify-between mt-2">
+          <span id="kpi-commute-late" class="text-2xl font-bold text-amber-600">11</span>
+          <span class="text-[11px] text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">0 คะแนน</span>
+        </div>
+        <div class="mt-2 text-[10px] text-slate-400">08-10 น. & 19-22 น.</div>
+      </div>
+
+      <!-- After Hours (Rest/Night Shift) -->
+      <div class="bg-white rounded-xl p-3.5 border border-indigo-200/80 shadow-sm flex flex-col justify-between">
+        <span class="text-[11px] font-medium text-indigo-700 uppercase tracking-wider flex items-center gap-1">
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span> นอกเวลางาน (พักผ่อน)
+        </span>
+        <div class="flex items-baseline justify-between mt-2">
+          <span id="kpi-after-hours" class="text-2xl font-bold text-indigo-600">49</span>
+          <span class="text-[11px] text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded">ตอบแชตของเซลล์</span>
+        </div>
+        <div class="mt-2 text-[10px] text-slate-400">22:00-08:00 (ไม่หักคะแนน)</div>
+      </div>
+
+      <!-- Total Penalty Points -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-xl p-3.5 shadow-sm flex flex-col justify-between">
+        <span class="text-[11px] font-medium text-rose-300 uppercase tracking-wider flex items-center gap-1">
+          ⚠️ รวมคะแนนที่หัก
+        </span>
+        <div class="flex items-baseline justify-between mt-2">
+          <span id="kpi-total-penalty" class="text-2xl font-bold text-rose-400">30</span>
+          <span class="text-xs text-slate-300 font-mono">แต้ม</span>
+        </div>
+        <div class="mt-2 text-[10px] text-slate-400">คำนวณตามสูตรคอลัมน์ J</div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================================= -->
+    <!-- DATA TABLE: GOOGLE SHEET CHAT_DATA TAB VIEW                               -->
+    <!-- ========================================================================= -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col gap-4">
+      
+      <!-- Table Header Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-800">ตารางข้อมูลแชต (chat_data Sheet View)</h2>
+            <span class="bg-emerald-100 text-emerald-800 font-mono text-xs px-2 py-0.5 rounded-full font-bold" id="table-row-count">
+              20 แถว
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">ตรงตามโครงสร้าง 11 คอลัมน์ (A ถึง K) ของ Google Sheet</p>
+        </div>
+
+        <!-- Filter & Sync Actions -->
+        <div class="flex items-center flex-wrap gap-2 text-xs">
+          <!-- Page Filter -->
+          <select id="filter-page" onchange="renderTable()" class="rounded-lg border border-slate-300 p-1.5 bg-slate-50">
+            <option value="all">ทุกเพจ (All Pages)</option>
+            <option value="Page 1">Page 1</option>
+            <option value="Page 2">Page 2</option>
+          </select>
+
+          <!-- Agent Filter -->
+          <select id="filter-agent" onchange="renderTable()" class="rounded-lg border border-slate-300 p-1.5 bg-slate-50">
+            <option value="all">ทุกเซลล์ (All Agents)</option>
+            <option value="sale 1">sale 1</option>
+            <option value="sale 2">sale 2</option>
+            <option value="sale 3">sale 3</option>
+            <option value="sale 4">sale 4</option>
+            <option value="sale 5">sale 5</option>
+          </select>
+
+          <!-- Fetch Live Button -->
+          <button type="button" onclick="fetchLiveDataFromSheet()" id="btn-fetch-live" class="bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold border border-blue-300 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+            <span>🔄</span> ดึงข้อมูลสดจากชีต
+          </button>
+
+          <!-- Copy All as TSV -->
+          <button type="button" onclick="copyAllTableTSV()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold border border-emerald-300 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+            📋 คัดลอกทั้งหมด (ลงชีต)
+          </button>
+
+          <!-- Download CSV -->
+          <button type="button" onclick="downloadCSV()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-300 px-3 py-1.5 rounded-lg transition flex items-center gap-1">
+            📥 ดาวน์โหลด CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-scroll border border-slate-200 rounded-xl overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead class="bg-slate-100 text-slate-700 font-semibold border-b border-slate-200 sticky top-0 z-10">
+            <tr>
+              <th class="p-2.5 text-center font-mono">Chat ID (A)</th>
+              <th class="p-2.5">Page (B)</th>
+              <th class="p-2.5">Customer (C)</th>
+              <th class="p-2.5">Agent (D)</th>
+              <th class="p-2.5 font-mono">Customer Time (E)</th>
+              <th class="p-2.5 font-mono">Replay Time (F)</th>
+              <th class="p-2.5 text-center font-mono">Response Minutes (G)</th>
+              <th class="p-2.5">ช่วงเวลา (H)</th>
+              <th class="p-2.5">ผลการตรวจสอบ (I)</th>
+              <th class="p-2.5 text-center font-mono">คะแนนที่หัก (J)</th>
+              <th class="p-2.5 text-center">สถิติ (K)</th>
+              <th class="p-2.5 text-center">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="table-body" class="divide-y divide-slate-100">
+            <!-- Dynamic rows rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Notification Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div id="toast-inner" class="bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 border border-slate-700">
+      <span id="toast-icon">ℹ️</span>
+      <div id="toast-content" class="flex items-center gap-2">
+        <span id="toast-msg">ข้อความแจ้งเตือน</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Implementation -->
+  <script>
+    // Initial Seed Data (Matches rows C101 to C120 live in Google Sheets)
+    const INITIAL_RECORDS = [
+      { id: "C120", page: "Page 2", customer: "Customer Alpha", agent: "sale 5", cTime: "2026-11-10 17:15", rTime: "2026-11-10 17:39", mins: 24, period: "เวลาทำงาน", result: "ตอบล่าช้า - หักคะแนน", penalty: 1, stat: "-" },
+      { id: "C119", page: "Page 1", customer: "Customer PyTest", agent: "sale 2", cTime: "2026-11-10 16:00", rTime: "2026-11-10 16:11", mins: 11, period: "เวลาทำงาน", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C118", page: "Page 1", customer: "Customer BotTest", agent: "sale 4", cTime: "2026-11-10 15:30", rTime: "2026-11-10 15:52", mins: 22, period: "เวลาทำงาน", result: "ตอบล่าช้า - หักคะแนน", penalty: 1, stat: "-" },
+      { id: "C117", page: "Page 2", customer: "Customer LiveSync", agent: "sale 3", cTime: "2026-11-10 14:05", rTime: "2026-11-10 14:14", mins: 9, period: "เวลาทำงาน", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C116", page: "Page 1", customer: "Customer Test", agent: "sale 1", cTime: "2026-11-10 19:15", rTime: "2026-11-10 19:22", mins: 7, period: "ช่วงเดินทางตอนเย็น", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C115", page: "Page 2", customer: "Customer P", agent: "sale 5", cTime: "2026-11-10 18:10", rTime: "2026-11-10 18:32", mins: 22, period: "เวลาทำงาน", result: "ตอบล่าช้า - หักคะแนน", penalty: 1, stat: "-" },
+      { id: "C114", page: "Page 1", customer: "Customer N", agent: "sale 4", cTime: "2026-11-10 16:50", rTime: "2026-11-10 17:02", mins: 12, period: "เวลาทำงาน", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C113", page: "Page 2", customer: "Customer M", agent: "sale 3", cTime: "2026-11-10 14:15", rTime: "2026-11-10 14:38", mins: 23, period: "เวลาทำงาน", result: "ตอบล่าช้า - หักคะแนน", penalty: 1, stat: "-" },
+      { id: "C112", page: "Page 1", customer: "Customer L", agent: "sale 2", cTime: "2026-11-10 10:30", rTime: "2026-11-10 10:38", mins: 8, period: "เวลาทำงาน", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C111", page: "Page 2", customer: "Customer K", agent: "sale 1", cTime: "2026-11-10 09:12", rTime: "2026-11-10 09:41", mins: 29, period: "ช่วงเดินทางตอนเช้า", result: "ตอบล่าช้า - ไม่หักคะแนน", penalty: 0, stat: "ตอบแชตล่าช้า" },
+      { id: "C110", page: "Page 1", customer: "Customer J", agent: "sale 5", cTime: "2026-11-10 08:25", rTime: "2026-11-10 08:34", mins: 9, period: "ช่วงเดินทางตอนเช้า", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C109", page: "Page 2", customer: "Customer I", agent: "sale 4", cTime: "2026-11-10 02:40", rTime: "2026-11-10 02:58", mins: 18, period: "ช่วงพักผ่อน", result: "ตอบแชตนอกเวลาทำงาน", penalty: 0, stat: "ตอบแชตของเซลล์" },
+      { id: "C108", page: "Page 1", customer: "Customer H", agent: "sale 3", cTime: "2026-11-09 23:15", rTime: "2026-11-09 23:36", mins: 21, period: "ช่วงพักผ่อน", result: "ตอบแชตนอกเวลาทำงาน", penalty: 0, stat: "ตอบแชตของเซลล์" },
+      { id: "C107", page: "Page 2", customer: "Customer G", agent: "sale 2", cTime: "2026-11-09 20:40", rTime: "2026-11-09 20:50", mins: 10, period: "ช่วงเดินทางตอนเย็น", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C106", page: "Page 1", customer: "Customer F", agent: "sale 1", cTime: "2026-11-09 19:35", rTime: "2026-11-09 20:05", mins: 30, period: "ช่วงเดินทางตอนเย็น", result: "ตอบล่าช้า - ไม่หักคะแนน", penalty: 0, stat: "ตอบแชตล่าช้า" },
+      { id: "C105", page: "Page 2", customer: "Customer E", agent: "sale 5", cTime: "2026-11-09 17:05", rTime: "2026-11-09 17:31", mins: 26, period: "เวลาทำงาน", result: "ตอบล่าช้า - หักคะแนน", penalty: 1, stat: "-" },
+      { id: "C104", page: "Page 1", customer: "Customer D", agent: "sale 4", cTime: "2026-11-09 15:45", rTime: "2026-11-09 15:56", mins: 11, period: "เวลาทำงาน", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C103", page: "Page 2", customer: "Customer C", agent: "sale 3", cTime: "2026-11-09 13:10", rTime: "2026-11-09 13:18", mins: 8, period: "เวลาทำงาน", result: "ตอบตรงเวลา", penalty: 0, stat: "-" },
+      { id: "C102", page: "Page 1", customer: "Customer A", agent: "sale 2", cTime: "2026-11-09 11:20", rTime: "2026-11-09 11:42", mins: 22, period: "เวลาทำงาน", result: "ตอบล่าช้า - หักคะแนน", penalty: 1, stat: "-" },
+      { id: "C101", page: "Page 1", customer: "Customer K", agent: "sale 1", cTime: "2026-11-09 10:05", rTime: "2026-11-09 10:12", mins: 7, period: "เวลาทำงาน", result: "ตอบตรงเวลา", penalty: 0, stat: "-" }
+    ];
+
+    // Local State & Chat History
+    let chatRecords = [];
+    const STORAGE_KEY = 'chat_sheets_simulator_dual_v3';
+    const API_BASE = (window.location.protocol === 'file:') ? 'http://localhost:3000' : '';
+
+    // Active Simulation State
+    let activePage = "Page 1";
+    let activeAgent = "sale 1";
+    let activeCustomer = "Customer Alpha";
+    let simulatedCustomerTime = "14:10";
+    let simulatedLatencyMinutes = 8;
+    
+    // Conversation message list for the dual-pane visualizer
+    let currentConversation = [
+      { sender: "customer", text: "สนใจรุ่น 256GB มีโปรโมชั่นแถมเคสหรือลดราคาไหมครับ?", time: "14:10" },
+      { sender: "agent", text: "สวัสดีครับคุณลูกค้า สินค้ารุ่นนี้มีโปรลด 10% พร้อมของแถมครบชุดเลยครับ ยินดีทำรายการให้ทันทีครับ!", time: "14:18", latency: 8 }
+    ];
+
+    function loadState() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        try {
+          chatRecords = JSON.parse(stored);
+        } catch(e) {
+          chatRecords = [...INITIAL_RECORDS];
+        }
+      } else {
+        chatRecords = [...INITIAL_RECORDS];
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(chatRecords));
+    }
+
+    // Helper: Determine next Chat ID
+    function getNextChatId() {
+      let maxNum = 100;
+      chatRecords.forEach(r => {
+        const match = r.id.match(/^C(\d+)$/i);
+        if (match) {
+          const num = parseInt(match[1], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      return 'C' + String(maxNum + 1).padStart(3, '0');
+    }
+
+    // Check Server Status (Auto-Sync)
+    async function checkServerStatus(manualTrigger = false) {
+      const badge = document.getElementById('server-sync-status');
+      try {
+        const res = await fetch(`${API_BASE}/api/status`, { signal: AbortSignal.timeout(3000) });
+        if (res.ok) {
+          const data = await res.json();
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 pulse-dot"></span> <span class="text-emerald-300 font-bold">Auto-Sync Online</span> (Google Sheet เชื่อมต่อพร้อม)`;
+          badge.className = "bg-emerald-950/80 text-emerald-200 border border-emerald-500/50 text-[11px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm";
+          if (manualTrigger) showToast("การเชื่อมต่อ Auto-Sync ทำงานปกติ", "success");
+          return true;
+        }
+      } catch(e) {
+        // Fallback
+      }
+      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span> <span class="text-amber-300 font-bold">Auto-Sync Standby</span> (รัน start_sheets_simulator.bat)`;
+      badge.className = "bg-amber-950/80 text-amber-200 border border-amber-500/50 text-[11px] font-medium px-2.5 py-0.5 rounded-full flex items-center gap-1.5 shadow-sm";
+      if (manualTrigger) showToast("ไม่พบ Server Local กรุณารัน start_sheets_simulator.bat", "info");
+      return false;
+    }
+
+    // Core SLA Engine Logic
+    function evaluateSLA(customerDate, replayDate) {
+      const diffMs = replayDate - customerDate;
+      const mins = Math.max(1, Math.round(diffMs / 60000));
+      
+      const hour = customerDate.getHours();
+      const minute = customerDate.getMinutes();
+      const timeDecimal = hour + minute / 60.0;
+
+      let period = "";
+      let result = "";
+      let penalty = 0;
+      let stat = "-";
+
+      // 1. Determine Time Window
+      if (timeDecimal >= 8.0 && timeDecimal < 10.0) {
+        period = "ช่วงเดินทางตอนเช้า";
+      } else if (timeDecimal >= 10.0 && timeDecimal < 19.0) {
+        period = "เวลาทำงาน";
+      } else if (timeDecimal >= 19.0 && timeDecimal < 22.0) {
+        period = "ช่วงเดินทางตอนเย็น";
+      } else {
+        period = "ช่วงพักผ่อน"; // 22:00 - 08:00
+      }
+
+      // 2. Audit Evaluation
+      if (period === "ช่วงพักผ่อน") {
+        result = "ตอบแชตนอกเวลาทำงาน";
+        penalty = 0;
+        stat = "ตอบแชตของเซลล์";
+      } else if (period === "ช่วงเดินทางตอนเช้า" || period === "ช่วงเดินทางตอนเย็น") {
+        if (mins <= 15) {
+          result = "ตอบตรงเวลา";
+          penalty = 0;
+          stat = "-";
+        } else {
+          result = "ตอบล่าช้า - ไม่หักคะแนน";
+          penalty = 0;
+          stat = "ตอบแชตล่าช้า";
+        }
+      } else { // เวลาทำงาน (10:00 - 19:00)
+        if (mins <= 15) {
+          result = "ตอบตรงเวลา";
+          penalty = 0;
+          stat = "-";
+        } else {
+          result = "ตอบล่าช้า - หักคะแนน";
+          penalty = 1;
+          stat = "-";
+        }
+      }
+
+      return { mins, period, result, penalty, stat };
+    }
+
+    // Formatting date helper
+    function formatDateTime(d) {
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    // Switch Page
+    function onPageChange(pageVal) {
+      activePage = pageVal;
+      document.getElementById('customer-header-title').innerText = pageVal === "Page 1" ? "Page 1: TechGadget Pro" : "Page 2: BeautyCare Official";
+      document.getElementById('customer-avatar').innerText = pageVal === "Page 1" ? "🛍️" : "💄";
+      document.getElementById('sales-ticket-page-badge').innerText = pageVal;
+      
+      const welcomeMsg = pageVal === "Page 1" 
+        ? "สวัสดีครับ ยินดีต้อนรับสู่ TechGadget Pro สอบถามสเปกมือถือ แท็บเล็ต หูฟังไร้สาย แอดมินพร้อมดูแลครับ 😊"
+        : "สวัสดีค่ะ ยินดีต้อนรับสู่ BeautyCare Official ปรึกษาปัญหาผิว สอบถามเซรั่ม ครีมบำรุง แอดมินยินดีแนะนำค่ะ ✨";
+      document.getElementById('welcome-bubble-msg').innerText = welcomeMsg;
+      updateLiveSLAIndicator();
+    }
+
+    // Switch Sales Agent (1 to 5)
+    function switchSalesAgent(agentId) {
+      activeAgent = agentId;
+      const names = {
+        "sale 1": "sale 1 (Alice)",
+        "sale 2": "sale 2 (Bob)",
+        "sale 3": "sale 3 (Carol)",
+        "sale 4": "sale 4 (David)",
+        "sale 5": "sale 5 (Eve)"
+      };
+      document.getElementById('sales-current-agent-label').innerText = `กำลังเข้าเวร: ${names[agentId] || agentId}`;
+      
+      for (let i = 1; i <= 5; i++) {
+        const btn = document.getElementById(`tab-sale-${i}`);
+        if (`sale ${i}` === agentId) {
+          btn.className = "px-2 py-1 rounded-lg bg-emerald-500 text-white font-bold transition";
+        } else {
+          btn.className = "px-2 py-1 rounded-lg text-emerald-200 hover:text-white transition";
+        }
+      }
+      updateLiveSLAIndicator();
+    }
+
+    // Set Customer Time Preset
+    function setCustomerTimePreset(timeStr) {
+      simulatedCustomerTime = timeStr;
+      const [h, m] = timeStr.split(':').map(Number);
+      let desc = "";
+      let badgeClass = "bg-emerald-100 text-emerald-800";
+      
+      if (h >= 10 && h < 19) {
+        desc = "เวลาทำงาน (10:00-19:00)";
+        badgeClass = "bg-emerald-100 text-emerald-800";
+      } else if ((h >= 8 && h < 10) || (h >= 19 && h < 22)) {
+        desc = "ช่วงเดินทาง (08-10 / 19-22)";
+        badgeClass = "bg-amber-100 text-amber-800";
+      } else {
+        desc = "ช่วงพักผ่อน (22:00-08:00)";
+        badgeClass = "bg-indigo-100 text-indigo-800";
+      }
+
+      const badge = document.getElementById('cust-time-badge');
+      badge.innerText = `${timeStr} น. (${desc})`;
+      badge.className = `text-[10px] font-bold px-2 py-0.5 rounded ${badgeClass}`;
+
+      updateLiveSLAIndicator();
+    }
+
+    function setCustomerTimeNow() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const timeStr = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+      setCustomerTimePreset(timeStr);
+    }
+
+    // Set Response Latency
+    function setResponseLatency(mins) {
+      simulatedLatencyMinutes = mins;
+      const badge = document.getElementById('sales-latency-badge');
+      
+      if (mins <= 15) {
+        badge.innerText = `${mins} นาที (ทันเวลา SLA)`;
+        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono";
+      } else {
+        badge.innerText = `${mins} นาที (เกินเกณฑ์ 15 น.)`;
+        badge.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-mono";
+      }
+      updateLiveSLAIndicator();
+    }
+
+    // Update Live SLA Target Indicator in Sales Pane
+    function updateLiveSLAIndicator() {
+      const [h, m] = simulatedCustomerTime.split(':').map(Number);
+      const pill = document.getElementById('sla-target-pill');
+      const hint = document.getElementById('sla-target-hint');
+      
+      if (h >= 10 && h < 19) {
+        pill.className = "flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs transition";
+        hint.innerText = "(เวลาทำงาน: ช้าเกิน 15 น. หัก 1 คะแนน)";
+      } else if ((h >= 8 && h < 10) || (h >= 19 && h < 22)) {
+        pill.className = "flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-xs transition";
+        hint.innerText = "(ช่วงเดินทาง: ไม่หักคะแนน เก็บสถิติตอบช้า)";
+      } else {
+        pill.className = "flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300 font-bold text-xs transition";
+        hint.innerText = "(ช่วงพักผ่อน: ไม่คิดแต้มหัก บันทึกตอบนอกเวลา)";
+      }
+    }
+
+    // Quick text fillers
+    function fillCustomerInput(text) {
+      document.getElementById('cust-chat-input').value = text;
+      document.getElementById('cust-chat-input').focus();
+    }
+
+    function fillSalesInput(text) {
+      document.getElementById('sales-reply-input').value = text;
+      document.getElementById('sales-reply-input').focus();
+    }
+
+    // Send Message From Customer Pane
+    function sendCustomerMessage() {
+      const input = document.getElementById('cust-chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      // Add to conversation
+      currentConversation.push({
+        sender: "customer",
+        text: text,
+        time: simulatedCustomerTime
+      });
+
+      input.value = '';
+      renderConversationBubbles();
+
+      // Update Sales Ticket
+      document.getElementById('sales-ticket-title').innerText = `ลูกค้า: ${activeCustomer} (รอตอบกลับ)`;
+      document.getElementById('sales-reply-input').focus();
+      showToast("ลูกค้าส่งข้อความแล้ว! พิมพ์ข้อความตอบกลับในฝั่งเซลล์", "info");
+    }
+
+    // Submit Sales Reply & Direct Auto-Sync to Google Sheets
+    async function submitSalesReply() {
+      const input = document.getElementById('sales-reply-input');
+      const text = input.value.trim();
+      if (!text) {
+        showToast("กรุณาพิมพ์ข้อความตอบกลับของเซลล์ก่อน", "error");
+        return;
+      }
+
+      const btn = document.getElementById('btn-sales-submit');
+      const btnIcon = document.getElementById('btn-sales-icon');
+      const btnLabel = document.getElementById('btn-sales-label');
+
+      // Loading state
+      btn.disabled = true;
+      btn.classList.add('opacity-75');
+      btnIcon.innerHTML = '<span class="inline-block animate-spin">⏳</span>';
+      btnLabel.innerText = "กำลังส่งเข้า Google Sheet...";
+
+      // Calculate Dates
+      const today = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const datePrefix = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      
+      const [h, m] = simulatedCustomerTime.split(':').map(Number);
+      const cDate = new Date(`${datePrefix}T${pad(h)}:${pad(m)}:00`);
+      const rDate = new Date(cDate.getTime() + simulatedLatencyMinutes * 60000);
+
+      const rTimeStr = `${pad(rDate.getHours())}:${pad(rDate.getMinutes())}`;
+
+      // Append reply to conversation view
+      currentConversation.push({
+        sender: "agent",
+        text: text,
+        time: rTimeStr,
+        latency: simulatedLatencyMinutes
+      });
+
+      input.value = '';
+      renderConversationBubbles();
+
+      // Evaluate SLA
+      const audit = evaluateSLA(cDate, rDate);
+      const nextId = getNextChatId();
+
+      const newRecord = {
+        id: nextId,
+        page: activePage,
+        customer: activeCustomer,
+        agent: activeAgent,
+        cTime: formatDateTime(cDate),
+        rTime: formatDateTime(rDate),
+        mins: audit.mins,
+        period: audit.period,
+        result: audit.result,
+        penalty: audit.penalty,
+        stat: audit.stat
+      };
+
+      let syncedSuccess = false;
+      let syncError = "";
+
+      // Post to Backend
+      try {
+        const resp = await fetch(`${API_BASE}/api/append`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+          body: JSON.stringify(newRecord),
+          signal: AbortSignal.timeout(12000)
+        });
+
+        if (resp.ok) {
+          const resJson = await resp.json();
+          syncedSuccess = resJson.success;
+        } else {
+          syncError = `HTTP ${resp.status}`;
+        }
+      } catch (e) {
+        syncError = e.message;
+      }
+
+      // Add to table records
+      chatRecords.unshift(newRecord);
+      saveState();
+      renderTable();
+
+      // Update Evaluation Card
+      updateEvaluationCard(newRecord, syncedSuccess);
+
+      // Reset Button
+      btn.disabled = false;
+      btn.classList.remove('opacity-75');
+      btnIcon.innerHTML = "📨";
+      btnLabel.innerText = "ส่ง & บันทึกลง Google Sheet ทันที";
+
+      if (syncedSuccess) {
+        showToast(`✅ บันทึก ${newRecord.id} และส่งเข้า Google Sheet แท็บ chat_data เรียบร้อยแล้ว!`, "success", true);
+      } else {
+        showToast(`บันทึก ${newRecord.id} ในตารางหน้าเว็บแล้ว (Server ออฟไลน์ รัน start_sheets_simulator.bat)`, "info");
+      }
+    }
+
+    // Render Conversation Bubbles in both panes
+    function renderConversationBubbles() {
+      const custContainer = document.getElementById('customer-bubbles-container');
+      const salesContainer = document.getElementById('sales-bubbles-container');
+
+      custContainer.innerHTML = '';
+      salesContainer.innerHTML = '';
+
+      currentConversation.forEach(msg => {
+        // Customer Bubble
+        if (msg.sender === "customer") {
+          // In Customer Pane: Right aligned
+          const custHtml = `
+            <div class="flex items-start gap-2 max-w-[85%] self-end ml-auto flex-row-reverse">
+              <div class="w-7 h-7 rounded-full bg-blue-600 text-white text-[10px] flex items-center justify-center font-bold flex-shrink-0">
+                👤
+              </div>
+              <div class="text-right">
+                <div class="bg-blue-600 text-white p-3 rounded-2xl rounded-tr-xs shadow-2xs text-xs text-left">
+                  <p>${msg.text}</p>
+                </div>
+                <span class="text-[9px] text-slate-400 mt-1 block font-mono">${msg.time} น. &bull; ลูกค้าส่ง</span>
+              </div>
+            </div>
+          `;
+          custContainer.insertAdjacentHTML('beforeend', custHtml);
+
+          // In Sales Pane: Left aligned
+          const salesHtml = `
+            <div class="flex items-start gap-2 max-w-[85%]">
+              <div class="w-7 h-7 rounded-full bg-slate-300 text-slate-700 text-[10px] flex items-center justify-center font-bold flex-shrink-0">
+                👤
+              </div>
+              <div>
+                <div class="flex items-baseline gap-1.5 mb-0.5">
+                  <span class="text-[11px] font-bold text-slate-700">${activeCustomer}</span>
+                  <span class="text-[9px] text-slate-400 font-mono">${msg.time} น.</span>
+                </div>
+                <div class="bg-white p-3 rounded-2xl rounded-tl-xs shadow-2xs border border-slate-200 text-xs text-slate-800">
+                  <p>${msg.text}</p>
+                </div>
+              </div>
+            </div>
+          `;
+          salesContainer.insertAdjacentHTML('beforeend', salesHtml);
+        }
+
+        // Agent Bubble
+        if (msg.sender === "agent") {
+          const latencyBadge = msg.latency !== undefined 
+            ? `<span class="inline-block text-[9px] px-1.5 py-0.2 rounded font-mono ${msg.latency <= 15 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">⏱️ ตอบใน ${msg.latency} นาที</span>`
+            : '';
+
+          // In Customer Pane: Left aligned
+          const custHtml = `
+            <div class="flex items-start gap-2 max-w-[85%]">
+              <div class="w-7 h-7 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-bold flex-shrink-0">
+                P
+              </div>
+              <div>
+                <div class="flex items-baseline gap-1.5 mb-0.5">
+                  <span class="text-[11px] font-bold text-slate-700">${activePage} (${activeAgent})</span>
+                  <span class="text-[9px] text-slate-400 font-mono">${msg.time} น.</span>
+                </div>
+                <div class="bg-white p-3 rounded-2xl rounded-tl-xs shadow-2xs border border-slate-200 text-xs text-slate-800">
+                  <p>${msg.text}</p>
+                </div>
+              </div>
+            </div>
+          `;
+          custContainer.insertAdjacentHTML('beforeend', custHtml);
+
+          // In Sales Pane: Right aligned
+          const salesHtml = `
+            <div class="flex items-start gap-2 max-w-[85%] self-end ml-auto flex-row-reverse">
+              <div class="w-7 h-7 rounded-full bg-emerald-600 text-white text-[10px] flex items-center justify-center font-bold flex-shrink-0">
+                🎧
+              </div>
+              <div class="text-right">
+                <div class="bg-emerald-700 text-white p-3 rounded-2xl rounded-tr-xs shadow-2xs text-xs text-left">
+                  <p>${msg.text}</p>
+                </div>
+                <div class="flex items-center justify-end gap-1.5 mt-1">
+                  ${latencyBadge}
+                  <span class="text-[9px] text-slate-400 font-mono">${msg.time} น.</span>
+                </div>
+              </div>
+            </div>
+          `;
+          salesContainer.insertAdjacentHTML('beforeend', salesHtml);
+        }
+      });
+
+      // Auto scroll to bottom
+      const custScroll = document.getElementById('customer-chat-thread');
+      const salesScroll = document.getElementById('sales-chat-thread');
+      custScroll.scrollTop = custScroll.scrollHeight;
+      salesScroll.scrollTop = salesScroll.scrollHeight;
+    }
+
+    // Update Bottom Evaluation Card
+    function updateEvaluationCard(r, synced) {
+      document.getElementById('eval-chat-id-badge').innerText = `Chat ID: ${r.id}`;
+      document.getElementById('eval-page-customer').innerText = `${r.page} • ${r.customer}`;
+      document.getElementById('eval-agent').innerText = r.agent;
+      document.getElementById('eval-period').innerText = r.period;
+      document.getElementById('eval-minutes').innerText = `${r.mins} นาที`;
+      document.getElementById('eval-penalty').innerText = `${r.penalty} แต้ม`;
+      document.getElementById('eval-stat').innerText = r.stat;
+
+      const statusPill = document.getElementById('eval-status-pill');
+      statusPill.innerText = r.result;
+
+      if (r.result === "ตอบตรงเวลา") {
+        statusPill.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300";
+        document.getElementById('eval-icon').innerText = "✅";
+      } else if (r.result === "ตอบล่าช้า - หักคะแนน") {
+        statusPill.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300";
+        document.getElementById('eval-icon').innerText = "🚨";
+      } else if (r.result === "ตอบล่าช้า - ไม่หักคะแนน") {
+        statusPill.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300";
+        document.getElementById('eval-icon').innerText = "⚠️";
+      } else {
+        statusPill.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 border border-indigo-300";
+        document.getElementById('eval-icon').innerText = "🌙";
+      }
+
+      const notice = document.getElementById('eval-sync-notice');
+      const text = document.getElementById('eval-sync-text');
+      const time = document.getElementById('eval-sync-timestamp');
+
+      if (synced) {
+        notice.className = "bg-emerald-50 border border-emerald-300 rounded-xl p-2.5 text-xs text-emerald-900 flex items-center justify-between";
+        text.innerText = `✅ แถว ${r.id} ถูกบันทึกและส่งเข้า Google Sheet แท็บ chat_data เรียบร้อยแล้ว!`;
+        time.innerText = `ซิงก์สำเร็จเวลา: ${new Date().toLocaleTimeString('th-TH')}`;
+      } else {
+        notice.className = "bg-amber-50 border border-amber-300 rounded-xl p-2.5 text-xs text-amber-900 flex items-center justify-between";
+        text.innerText = `⚠️ แถว ${r.id} บันทึกในหน้าเว็บแล้ว (เซิร์ฟเวอร์ Local ยังไม่ได้รัน หรืออยู่นอกเครือข่าย)`;
+        time.innerText = `อัปเดต: ${new Date().toLocaleTimeString('th-TH')}`;
+      }
+    }
+
+    // Render Table View & Update KPI Badges
+    function renderTable() {
+      const filterPage = document.getElementById('filter-page').value;
+      const filterAgent = document.getElementById('filter-agent').value;
+
+      const tbody = document.getElementById('table-body');
+      tbody.innerHTML = '';
+
+      let total = chatRecords.length;
+      let onTimeCount = 0;
+      let penaltyCount = 0;
+      let commuteLateCount = 0;
+      let afterHoursCount = 0;
+      let totalPenaltySum = 0;
+
+      // Calculate totals on full dataset
+      chatRecords.forEach(r => {
+        if (r.result === "ตอบตรงเวลา") onTimeCount++;
+        if (r.result === "ตอบล่าช้า - หักคะแนน") penaltyCount++;
+        if (r.result === "ตอบล่าช้า - ไม่หักคะแนน") commuteLateCount++;
+        if (r.result === "ตอบแชตนอกเวลาทำงาน") afterHoursCount++;
+        totalPenaltySum += Number(r.penalty || 0);
+      });
+
+      // Update KPI Cards
+      document.getElementById('kpi-total').innerText = total;
+      document.getElementById('kpi-ontime').innerText = onTimeCount;
+      document.getElementById('kpi-penalty-count').innerText = penaltyCount;
+      document.getElementById('kpi-commute-late').innerText = commuteLateCount;
+      document.getElementById('kpi-after-hours').innerText = afterHoursCount;
+      document.getElementById('kpi-total-penalty').innerText = totalPenaltySum;
+
+      // Filter rows
+      const filtered = chatRecords.filter(r => {
+        if (filterPage !== 'all' && r.page !== filterPage) return false;
+        if (filterAgent !== 'all' && r.agent !== filterAgent) return false;
+        return true;
+      });
+
+      document.getElementById('table-row-count').innerText = `${filtered.length} รายการ`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="12" class="p-6 text-center text-slate-400">ไม่พบรายการแชตที่ตรงกับเงื่อนไขการกรอง</td></tr>`;
+        return;
+      }
+
+      filtered.forEach((r) => {
+        const tr = document.createElement('tr');
+        tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+
+        let badgeClass = "bg-slate-100 text-slate-700";
+        if (r.result === "ตอบตรงเวลา") badgeClass = "bg-emerald-100 text-emerald-800 font-semibold";
+        else if (r.result === "ตอบล่าช้า - หักคะแนน") badgeClass = "bg-rose-100 text-rose-800 font-semibold";
+        else if (r.result === "ตอบล่าช้า - ไม่หักคะแนน") badgeClass = "bg-amber-100 text-amber-800 font-medium";
+        else if (r.result === "ตอบแชตนอกเวลาทำงาน") badgeClass = "bg-indigo-100 text-indigo-800 font-medium";
+
+        const penaltyBadge = r.penalty > 0 
+          ? `<span class="bg-rose-500 text-white font-bold px-2 py-0.5 rounded-full font-mono text-[11px]">${r.penalty}</span>`
+          : `<span class="text-slate-400 font-mono">0</span>`;
+
+        tr.innerHTML = `
+          <td class="p-2.5 font-mono font-bold text-slate-800 text-center">${r.id}</td>
+          <td class="p-2.5 font-medium text-slate-700">${r.page}</td>
+          <td class="p-2.5 text-slate-700">${r.customer}</td>
+          <td class="p-2.5 font-medium text-blue-700">${r.agent}</td>
+          <td class="p-2.5 font-mono text-slate-600 text-[11px]">${r.cTime}</td>
+          <td class="p-2.5 font-mono text-slate-600 text-[11px]">${r.rTime}</td>
+          <td class="p-2.5 font-mono text-center font-bold ${r.mins > 15 ? 'text-rose-600' : 'text-emerald-600'}">${r.mins}</td>
+          <td class="p-2.5 text-slate-600">${r.period}</td>
+          <td class="p-2.5">
+            <span class="px-2 py-0.5 rounded-md text-[11px] inline-block ${badgeClass}">
+              ${r.result}
+            </span>
+          </td>
+          <td class="p-2.5 text-center">${penaltyBadge}</td>
+          <td class="p-2.5 text-center text-slate-600 font-mono">${r.stat}</td>
+          <td class="p-2.5 text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <button type="button" onclick="copySingleRowTSV('${r.id}')" title="คัดลอกแถวนี้เพื่อนำไปวางใน Sheet" class="p-1 hover:bg-slate-200 rounded text-slate-600 text-xs">📋</button>
+              <button type="button" onclick="deleteRecord('${r.id}')" title="ลบรายการนี้" class="p-1 hover:bg-rose-100 text-rose-500 rounded text-xs">🗑️</button>
+            </div>
+          </td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function deleteRecord(id) {
+      chatRecords = chatRecords.filter(r => r.id !== id);
+      saveState();
+      renderTable();
+      showToast(`ลบรายการ ${id} แล้ว`, "info");
+    }
+
+    // Fetch live records directly from Google Sheet
+    async function fetchLiveDataFromSheet() {
+      const btn = document.getElementById('btn-fetch-live');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = `<span>⏳</span> กำลังดึงข้อมูล...`;
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/read-sheet`, { signal: AbortSignal.timeout(15000) });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.records && data.records.length > 0) {
+            chatRecords = data.records.reverse(); // newest on top
+            saveState();
+            renderTable();
+            showToast(`ดึงข้อมูลสดจาก Google Sheet สำเร็จ (${data.count} แถว)`, "success");
+          }
+        }
+      } catch(e) {
+        showToast("ไม่สามารถดึงข้อมูลสดได้ (รัน start_sheets_simulator.bat ก่อน)", "error");
+      } finally {
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    // Copy TSV
+    function copySingleRowTSV(id) {
+      const r = chatRecords.find(item => item.id === id);
+      if (!r) return;
+      const rowStr = [r.id, r.page, r.customer, r.agent, r.cTime, r.rTime, r.mins, r.period, r.result, r.penalty, r.stat].join('\t');
+      navigator.clipboard.writeText(rowStr).then(() => {
+        showToast(`คัดลอกแถว ${r.id} แล้ว! ไปวาง (Ctrl+V) ใน Google Sheet ได้ทันที`, "success");
+      });
+    }
+
+    function copyAllTableTSV() {
+      if (chatRecords.length === 0) return;
+      const lines = chatRecords.map(r => [
+        r.id, r.page, r.customer, r.agent, r.cTime, r.rTime, r.mins, r.period, r.result, r.penalty, r.stat
+      ].join('\t'));
+      
+      const fullText = lines.join('\n');
+      navigator.clipboard.writeText(fullText).then(() => {
+        showToast(`คัดลอกข้อมูลทั้งหมด ${chatRecords.length} แถวแล้ว! วางใน Google Sheet ได้ทันที`, "success");
+      });
+    }
+
+    // CSV Download
+    function downloadCSV() {
+      if (chatRecords.length === 0) return;
+      const headers = ["Chat ID", "Page", "Customer", "Agent", "Customer Time", "Replay Time", "Response Minutes", "ช่วงเวลา", "ผลการตรวจสอบ", "คะแนนที่หัก", "สถิติ"];
+      const rows = chatRecords.map(r => [
+        r.id, `"${r.page}"`, `"${r.customer}"`, `"${r.agent}"`, r.cTime, r.rTime, r.mins, `"${r.period}"`, `"${r.result}"`, r.penalty, `"${r.stat}"`
+      ]);
+
+      const csvContent = "\uFEFF" + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", `chat_data_export_${new Date().toISOString().slice(0,10)}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast("ดาวน์โหลดไฟล์ CSV เรียบร้อย", "success");
+    }
+
+    // Toast helper
+    function showToast(msg, type = "info", hasSheetButton = false) {
+      const toast = document.getElementById('toast');
+      const toastInner = document.getElementById('toast-inner');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastIcon = document.getElementById('toast-icon');
+      const toastContent = document.getElementById('toast-content');
+
+      toastMsg.innerText = msg;
+      const existingBtn = document.getElementById('toast-sheet-btn');
+      if (existingBtn) existingBtn.remove();
+
+      if (hasSheetButton) {
+        const a = document.createElement('a');
+        a.id = 'toast-sheet-btn';
+        a.href = "https://docs.google.com/spreadsheets/d/1nwwBTDBgPVC0WH_K_vg8SAEe7tNsJyT-fpq9ZlZ8DAs/edit?gid=0#gid=0";
+        a.target = "_blank";
+        a.className = "bg-white text-emerald-800 font-bold px-2.5 py-1 rounded-md text-[11px] shadow-sm hover:bg-slate-100 transition ml-2 whitespace-nowrap";
+        a.innerText = "เปิดดู Google Sheet ↗";
+        toastContent.appendChild(a);
+      }
+
+      if (type === "success") {
+        toastIcon.innerText = "✅";
+        toastInner.className = "bg-emerald-900 text-emerald-100 text-xs px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 border border-emerald-700 pointer-events-auto";
+      } else if (type === "error") {
+        toastIcon.innerText = "⚠️";
+        toastInner.className = "bg-rose-900 text-rose-100 text-xs px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 border border-rose-700 pointer-events-auto";
+      } else {
+        toastIcon.innerText = "ℹ️";
+        toastInner.className = "bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-xl flex items-center gap-2 border border-slate-700 pointer-events-auto";
+      }
+
+      toast.classList.remove('opacity-0', 'translate-y-20', 'pointer-events-none');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-20', 'pointer-events-none');
+      }, 5000);
+    }
+
+    // Init
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderConversationBubbles();
+      renderTable();
+      checkServerStatus();
+      setCustomerTimePreset("14:10");
+      setResponseLatency(8);
+    });
+  </script>
+</body>
+</html>

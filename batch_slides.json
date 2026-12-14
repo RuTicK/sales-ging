@@ -1,0 +1,98 @@
+[
+  {"op": "delete-element", "element": "i0"},
+  {"op": "delete-element", "element": "i1"},
+  {"op": "set-background", "slide": "p", "color": "#0F172A"},
+  {"op": "add-shape", "slide": "p", "shape_type": "RECTANGLE", "x": 60, "y": 70, "width": 8, "height": 130, "background_color": "#2563EB"},
+  {"op": "add-textbox", "slide": "p", "text": "Sales Chat SLA Monitoring & AI-Automation", "x": 80, "y": 65, "width": 580, "height": 60, "font_size": 28, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "p", "text": "แนวทางการออกแบบระบบตรวจสอบการตอบแชตของเซลล์ 5 คน ครอบคลุม 2 เพจ", "x": 80, "y": 125, "width": 580, "height": 30, "font_size": 15, "color": "#94A3B8", "font_family": "Roboto"},
+  {"op": "add-shape", "slide": "p", "shape_type": "ROUND_RECTANGLE", "x": 80, "y": 165, "width": 450, "height": 32, "background_color": "#1E293B", "outline_color": "#3B82F6", "outline_weight": 1},
+  {"op": "add-textbox", "slide": "p", "text": "⚡ Low-Code (n8n)  •  Google Sheets Native Dashboard  •  AI Smart Assist", "x": 90, "y": 170, "width": 430, "height": 25, "font_size": 11, "bold": true, "color": "#38BDF8", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "p", "text": "นำเสนอโดย: ผู้สมัครตำแหน่ง Automation & Workflow Specialist\nระบบจำลองพร้อมใช้งาน • ครบถ้วนตามเงื่อนไข SLA 15 นาที 3 ช่วงเวลา", "x": 80, "y": 270, "width": 580, "height": 60, "font_size": 12, "color": "#CBD5E1", "font_family": "Roboto"},
+  {"op": "set-notes", "slide": "p", "text": "หน้าปกนำเสนอภาพรวมระบบ Sales Chat SLA Monitoring System ออกแบบสำหรับเซลล์ 5 คน ครอบคลุม 2 เพจ"},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_1"},
+  {"op": "set-background", "slide": "SLIDE_1", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "โจทย์และความท้าทายทางธุรกิจ (Business Scope)", "x": 40, "y": 25, "width": 640, "height": 40, "font_size": 22, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "เป้าหมาย: ตรวจสอบและยกระดับมาตรฐานความเร็วการตอบแชตของเซลล์ โดยไม่รบกวนสมาธิระหว่างทำงาน", "x": 40, "y": 65, "width": 640, "height": 25, "font_size": 12, "color": "#94A3B8", "font_family": "Roboto"},
+  
+  {"op": "add-shape", "slide": "SLIDE_1", "shape_type": "ROUND_RECTANGLE", "x": 40, "y": 105, "width": 205, "height": 240, "background_color": "#1E293B", "outline_color": "#3B82F6", "outline_weight": 1.5},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "👥 ขอบเขตทีมงาน", "x": 55, "y": 120, "width": 175, "height": 30, "font_size": 16, "bold": true, "color": "#60A5FA", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "• เซลล์ประจำทีม 5 คน:\n  S01 สมชาย, S02 สุดา,\n  S03 อนันต์, S04 พิมพ์, S05 กรณ์\n• ดูแล 2 เพจธุรกิจ:\n  - PAGE-01 TechGadget\n  - PAGE-02 BeautyCare\n• ปริมาณแชตหนาแน่นช่วงพีค", "x": 55, "y": 160, "width": 175, "height": 170, "font_size": 11, "color": "#CBD5E1", "font_family": "Roboto", "line_spacing": 140},
+
+  {"op": "add-shape", "slide": "SLIDE_1", "shape_type": "ROUND_RECTANGLE", "x": 260, "y": 105, "width": 205, "height": 240, "background_color": "#1E293B", "outline_color": "#EF4444", "outline_weight": 1.5},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "⏱️ เกณฑ์ SLA 15 นาที", "x": 275, "y": 120, "width": 175, "height": 30, "font_size": 16, "bold": true, "color": "#F87171", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "• First Response Time:\n  เซลล์ต้องตอบภายใน 15 นาที\n• บทลงโทษเวลาทำงานหลัก:\n  หัก 1 แต้ม ต่อ 1 แชต ต่อ 1 ครั้ง\n• ยึดเวลา Inbound ลูกค้า:\n  ลูกค้าทักเวลาใด ตัดสินด้วยกติกาช่วงเวลานั้นอย่างเป็นธรรม", "x": 275, "y": 160, "width": 175, "height": 170, "font_size": 11, "color": "#CBD5E1", "font_family": "Roboto", "line_spacing": 140},
+
+  {"op": "add-shape", "slide": "SLIDE_1", "shape_type": "ROUND_RECTANGLE", "x": 480, "y": 105, "width": 205, "height": 240, "background_color": "#1E293B", "outline_color": "#10B981", "outline_weight": 1.5},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "🎯 หัวใจของโซลูชัน", "x": 495, "y": 120, "width": 175, "height": 30, "font_size": 16, "bold": true, "color": "#34D399", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_1", "text": "• แยกแยะ 3 ช่วงเวลา:\n  (งานหลัก, เดินทาง, กะดึก)\n• Silent Logging:\n  บันทึกเงียบไม่รบกวนเซลล์\n• AI Smart Assist:\n  กรองสติกเกอร์ + ช่วยร่างตอบ\n• สรุปยอดอัตโนมัติให้ผู้บริหาร", "x": 495, "y": 160, "width": 175, "height": 170, "font_size": 11, "color": "#CBD5E1", "font_family": "Roboto", "line_spacing": 140},
+  {"op": "set-notes", "slide": "SLIDE_1", "text": "สไลด์สรุปบริบทและปัญหาของโจทย์: 5 เซลล์ 2 เพจ และเกณฑ์ SLA 15 นาที"},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_2"},
+  {"op": "set-background", "slide": "SLIDE_2", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_2", "text": "SLA Policy Matrix (เกณฑ์การคำนวณและบทลงโทษ)", "x": 40, "y": 20, "width": 640, "height": 35, "font_size": 20, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "set-notes", "slide": "SLIDE_2", "text": "แสดงเมทริกซ์ 3 ช่วงเวลา: 10-19 หักแต้ม, 08-10 & 19-22 ช้าเดินทางไม่หักแต้ม, 22-08 กะดึกบันทึกสถิติความขยัน"},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_3"},
+  {"op": "set-background", "slide": "SLIDE_3", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_3", "text": "สถาปัตยกรรมระบบโดยรวม (End-to-End Architecture)", "x": 40, "y": 20, "width": 640, "height": 35, "font_size": 20, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "set-notes", "slide": "SLIDE_3", "text": "แสดงแผนภาพการเชื่อมต่อ Ingestion -> n8n Engine -> Google Sheets -> LINE Alert"},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_4"},
+  {"op": "set-background", "slide": "SLIDE_4", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "เจาะลึก n8n Automation Workflow (Node-by-Node)", "x": 40, "y": 25, "width": 640, "height": 40, "font_size": 22, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "โครงสร้าง 5 โหนดหลักใน n8n ประมวลผลแบบ Event-Driven ตอบสนองภายในเสี้ยววินาที", "x": 40, "y": 65, "width": 640, "height": 25, "font_size": 12, "color": "#94A3B8", "font_family": "Roboto"},
+
+  {"op": "add-shape", "slide": "SLIDE_4", "shape_type": "ROUND_RECTANGLE", "x": 40, "y": 105, "width": 310, "height": 110, "background_color": "#1E293B", "outline_color": "#3B82F6", "outline_weight": 1},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "1. Inbound Webhook Node", "x": 55, "y": 115, "width": 280, "height": 25, "font_size": 13, "bold": true, "color": "#60A5FA", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "• รับ POST Request ที่ path: /chat-sla-events\n• ตั้งค่า CORS Headers (*) รองรับทั้ง Test & Production\n• รับ Event เมื่อลูกค้าทัก หรือเมื่อเซลล์กดตอบ", "x": 55, "y": 140, "width": 280, "height": 65, "font_size": 10, "color": "#CBD5E1", "font_family": "Roboto"},
+
+  {"op": "add-shape", "slide": "SLIDE_4", "shape_type": "ROUND_RECTANGLE", "x": 370, "y": 105, "width": 310, "height": 110, "background_color": "#1E293B", "outline_color": "#8B5CF6", "outline_weight": 1},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "2. SLA Rules & AI Logic (Code Node)", "x": 385, "y": 115, "width": 280, "height": 25, "font_size": 13, "bold": true, "color": "#A78BFA", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "• คำนวณระยะเวลา Duration = Outbound - Inbound (นาที)\n• AI Fair-Play Filter: กรองสติกเกอร์/ขอบคุณ ยกเว้น SLA\n• ประเมิน 3 ช่วงเวลา และกำหนด Penalty (0 หรือ 1)", "x": 385, "y": 140, "width": 280, "height": 65, "font_size": 10, "color": "#CBD5E1", "font_family": "Roboto"},
+
+  {"op": "add-shape", "slide": "SLIDE_4", "shape_type": "ROUND_RECTANGLE", "x": 40, "y": 230, "width": 310, "height": 110, "background_color": "#1E293B", "outline_color": "#10B981", "outline_weight": 1},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "3. Respond to Webhook Node", "x": 55, "y": 240, "width": 280, "height": 25, "font_size": 13, "bold": true, "color": "#34D399", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "• ส่งผลลัพธ์การคำนวณ SLA และแต้มหักกลับไปให้ต้นทางทันที\n• ส่ง AI Suggested Draft Reply ให้เซลล์ใช้ปิดการขาย\n• หน้าบ้านไม่ต้องรอประมวลผลนาน แสดงผลแบบ Real-time", "x": 55, "y": 265, "width": 280, "height": 65, "font_size": 10, "color": "#CBD5E1", "font_family": "Roboto"},
+
+  {"op": "add-shape", "slide": "SLIDE_4", "shape_type": "ROUND_RECTANGLE", "x": 370, "y": 230, "width": 310, "height": 110, "background_color": "#1E293B", "outline_color": "#F59E0B", "outline_weight": 1},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "4 & 5. Daily Scheduled Trigger & Digest", "x": 385, "y": 240, "width": 280, "height": 25, "font_size": 13, "bold": true, "color": "#FBBF24", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_4", "text": "• ทำงานอัตโนมัติผ่าน Cron รอบ 19:00 น. และ 22:00 น.\n• รวบรวมสถิติแต้มหักสะสม 5 เซลล์ 2 เพจ จากฐานข้อมูล\n• จัดรูปแบบ Flex Message ส่งเข้า LINE ผู้บริหาร", "x": 385, "y": 265, "width": 280, "height": 65, "font_size": 10, "color": "#CBD5E1", "font_family": "Roboto"},
+  {"op": "set-notes", "slide": "SLIDE_4", "text": "อธิบายการทำงานแต่ละโหนดใน n8n เพื่อแสดงความลึกซึ้งของระบบ Automation"},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_5"},
+  {"op": "set-background", "slide": "SLIDE_5", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_5", "text": "หน้าต่างแชตเสมือนจริง & AI Smart Assist (Simulator)", "x": 40, "y": 20, "width": 640, "height": 35, "font_size": 20, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "set-notes", "slide": "SLIDE_5", "text": "แสดงภาพจำลองหน้าต่างแชตจริง: ฝั่งลูกค้า Messenger vs ฝั่งเซลล์ Social CRM พร้อมตัวนับเวลา SLA"},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_6"},
+  {"op": "set-background", "slide": "SLIDE_6", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_6", "text": "ระบบแจ้งเตือนสรุปยอดผู้บริหาร (Executive LINE Digest)", "x": 40, "y": 20, "width": 640, "height": 35, "font_size": 20, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "set-notes", "slide": "SLIDE_6", "text": "แสดงภาพสมาร์ตโฟนจำลองการแจ้งเตือน LINE Flex Message ส่งรอบ 19:00 น. และ 22:00 น."},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_7"},
+  {"op": "set-background", "slide": "SLIDE_7", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_7", "text": "Executive KPI Dashboard (แดชบอร์ดสรุปผล 5 เซลล์ & 2 เพจ)", "x": 40, "y": 20, "width": 640, "height": 35, "font_size": 20, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "set-notes", "slide": "SLIDE_7", "text": "แสดงแดชบอร์ดสรุปผล KPI 4 ตัว, ตารางเซลล์ 5 คน, และตาราง 2 เพจ ใน Google Sheets / Web"},
+
+  {"op": "add-slide", "layout": "BLANK", "id": "SLIDE_8"},
+  {"op": "set-background", "slide": "SLIDE_8", "color": "#0F172A"},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "สรุปจุดเด่นของโซลูชัน & แผนการต่อยอด (Roadmap)", "x": 40, "y": 25, "width": 640, "height": 40, "font_size": 22, "bold": true, "color": "#FFFFFF", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "ตอบโจทย์ทางธุรกิจรอบด้าน ทั้งความโปร่งใส ความพึงพอใจของเซลล์ และความพร้อมใช้งานจริง", "x": 40, "y": 65, "width": 640, "height": 25, "font_size": 12, "color": "#94A3B8", "font_family": "Roboto"},
+
+  {"op": "add-shape", "slide": "SLIDE_8", "shape_type": "ROUND_RECTANGLE", "x": 40, "y": 105, "width": 205, "height": 220, "background_color": "#1E293B", "outline_color": "#10B981", "outline_weight": 1.5},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "✅ ตรงตามโจทย์ 100%", "x": 55, "y": 120, "width": 175, "height": 30, "font_size": 15, "bold": true, "color": "#34D399", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "• ตรวจสอบ 15 นาที แม่นยำ\n• หัก 1 แต้มเฉพาะเวลาทำงานหลัก\n• เก็บสถิติตอบช้าช่วงเดินทาง\n• บันทึกสถิติความขยันกะดึก\n• ครอบคลุม 5 เซลล์ 2 เพจ", "x": 55, "y": 155, "width": 175, "height": 160, "font_size": 11, "color": "#CBD5E1", "font_family": "Roboto", "line_spacing": 140},
+
+  {"op": "add-shape", "slide": "SLIDE_8", "shape_type": "ROUND_RECTANGLE", "x": 260, "y": 105, "width": 205, "height": 220, "background_color": "#1E293B", "outline_color": "#3B82F6", "outline_weight": 1.5},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "📦 ส่งมอบงานครบชุด", "x": 275, "y": 120, "width": 175, "height": 30, "font_size": 15, "bold": true, "color": "#60A5FA", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "• n8n Workflow JSON (Drop-in)\n• Excel/Sheets Native Dashboard\n• Web Chat Simulator (index.html)\n• Google Slides Presentation\n• ข้อมูลจำลอง 24 กรณีทดสอบ", "x": 275, "y": 155, "width": 175, "height": 160, "font_size": 11, "color": "#CBD5E1", "font_family": "Roboto", "line_spacing": 140},
+
+  {"op": "add-shape", "slide": "SLIDE_8", "shape_type": "ROUND_RECTANGLE", "x": 480, "y": 105, "width": 205, "height": 220, "background_color": "#1E293B", "outline_color": "#8B5CF6", "outline_weight": 1.5},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "🚀 แผนขยายสเกล", "x": 495, "y": 120, "width": 175, "height": 30, "font_size": 15, "bold": true, "color": "#A78BFA", "font_family": "Roboto"},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "• รองรับเซลล์ 50+ คน\n• เชื่อมต่อ PostgreSQL Cloud\n• ขยายสู่ TikTok Shop, Shopee,\n  LINE Official Account\n• ติดตั้ง AI Co-Pilot ปิดการขาย", "x": 495, "y": 155, "width": 175, "height": 160, "font_size": 11, "color": "#CBD5E1", "font_family": "Roboto", "line_spacing": 140},
+
+  {"op": "add-shape", "slide": "SLIDE_8", "shape_type": "ROUND_RECTANGLE", "x": 40, "y": 340, "width": 645, "height": 42, "background_color": "#1E293B", "outline_color": "#3B82F6", "outline_weight": 1},
+  {"op": "add-textbox", "slide": "SLIDE_8", "text": "🙏 ขอขอบคุณคณะกรรมการและผู้ตรวจข้อสอบทุกท่าน • พร้อมตอบคำถามและสาธิตระบบจริงครับ", "x": 55, "y": 350, "width": 615, "height": 25, "font_size": 12, "bold": true, "color": "#FFFFFF", "font_family": "Roboto", "alignment": "center"},
+  {"op": "set-notes", "slide": "SLIDE_8", "text": "สไลด์สรุปผลงาน ความพร้อมส่งมอบ และ Roadmap การขยายผลสู่ระดับ Enterprise"}
+]

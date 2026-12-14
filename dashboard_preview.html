@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sales Chat SLA Monitoring Dashboard (Live Sync)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Prompt', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 p-4 md:p-8 min-h-screen">
+
+  <div class="max-w-7xl mx-auto space-y-6">
+
+    <!-- Header Navigation -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between pb-5 border-b border-slate-200 gap-4">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="bg-blue-600 text-white text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">Live Executive View</span>
+          <span id="syncStatusBadge" class="inline-flex items-center gap-1 text-xs text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full font-medium">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> ซิงก์เรียลไทม์กับ index.html
+          </span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-bold text-slate-900 mt-2">📊 Sales Chat SLA Monitoring Dashboard</h1>
+        <p class="text-slate-600 text-xs md:text-sm mt-1">ขอบเขต: ตรวจสอบการตอบแชตของเซลล์ 5 คน ครอบคลุม 2 เพจ | เกณฑ์ SLA: 15 นาที</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="index.html" class="inline-flex items-center gap-1 text-xs bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-xl font-medium transition shadow-sm">
+          <span>💬 กลับไปหน้าจำลองแชต (index.html)</span>
+        </a>
+        <button onclick="refreshDashboardData()" class="inline-flex items-center gap-1 text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-2 rounded-xl font-medium transition">
+          <span>🔄 รีเฟรชทันที</span>
+        </button>
+        <button onclick="resetToDefaultData()" class="inline-flex items-center gap-1 text-xs bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-500 border border-slate-200 px-2.5 py-2 rounded-xl transition">
+          <span>ล้าง/รีเซ็ตข้อมูล</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Top KPI Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      
+      <!-- Card 1: Total Penalty Points -->
+      <div class="bg-white rounded-2xl p-5 border border-red-100 shadow-xs relative overflow-hidden transition hover:shadow-sm">
+        <div class="absolute top-0 right-0 w-2 h-full bg-red-500"></div>
+        <div class="flex items-center justify-between text-slate-500">
+          <p class="text-xs font-bold uppercase tracking-wider">หักแต้มสะสมทั้งหมด (10:00-19:00)</p>
+          <span class="text-lg">🚨</span>
+        </div>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="kpiTotalPenalty" class="text-3xl font-bold text-red-600 font-mono">0</span>
+          <span class="text-xs font-semibold text-red-500">คะแนน (แต้มลบ)</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">ตอบเกิน 15 นาที ในเวลาทำงานหลัก (หัก 1 แต้ม/ครั้ง)</p>
+      </div>
+
+      <!-- Card 2: Commute Delays -->
+      <div class="bg-white rounded-2xl p-5 border border-amber-100 shadow-xs relative overflow-hidden transition hover:shadow-sm">
+        <div class="absolute top-0 right-0 w-2 h-full bg-amber-500"></div>
+        <div class="flex items-center justify-between text-slate-500">
+          <p class="text-xs font-bold uppercase tracking-wider">ตอบล่าช้าช่วงเดินทาง (08-10, 19-22)</p>
+          <span class="text-lg">🚗</span>
+        </div>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="kpiCommuteDelays" class="text-3xl font-bold text-amber-600 font-mono">0</span>
+          <span class="text-xs font-semibold text-amber-500">ครั้ง</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">ไม่หักคะแนน / เก็บสถิติช่วงเดินทางไป-กลับ</p>
+      </div>
+
+      <!-- Card 3: Night Shift Responses -->
+      <div class="bg-white rounded-2xl p-5 border border-indigo-100 shadow-xs relative overflow-hidden transition hover:shadow-sm">
+        <div class="absolute top-0 right-0 w-2 h-full bg-indigo-500"></div>
+        <div class="flex items-center justify-between text-slate-500">
+          <p class="text-xs font-bold uppercase tracking-wider">ตอบแชตกะดึกนอกเวลา (22:00-08:00)</p>
+          <span class="text-lg">🌙</span>
+        </div>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="kpiNightResponses" class="text-3xl font-bold text-indigo-600 font-mono">0</span>
+          <span class="text-xs font-semibold text-indigo-500">ครั้ง</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">ไม่หักคะแนน / สถิติความทุ่มเทพิเศษของเซลล์</p>
+      </div>
+
+      <!-- Card 4: Average Response Duration -->
+      <div class="bg-white rounded-2xl p-5 border border-emerald-100 shadow-xs relative overflow-hidden transition hover:shadow-sm">
+        <div class="absolute top-0 right-0 w-2 h-full bg-emerald-500"></div>
+        <div class="flex items-center justify-between text-slate-500">
+          <p class="text-xs font-bold uppercase tracking-wider">เวลาเฉลี่ยในการตอบทั้งหมด</p>
+          <span class="text-lg">⏱️</span>
+        </div>
+        <div class="flex items-baseline gap-2 mt-2">
+          <span id="kpiAvgDuration" class="text-3xl font-bold text-emerald-600 font-mono">0.0</span>
+          <span class="text-xs font-semibold text-emerald-500">นาที / แชต</span>
+        </div>
+        <p class="text-[11px] text-slate-500 mt-2">คำนวณจากบทสนทนาทั้งหมดที่ถูกบันทึก</p>
+      </div>
+
+    </div>
+
+    <!-- Main Content: Sales Reps & Pages Breakdown -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Table: 5 Sales Reps Performance -->
+      <div class="lg:col-span-2 bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+        <div class="p-4 bg-slate-900 text-white flex justify-between items-center">
+          <div>
+            <h2 class="font-bold text-sm">🏆 สรุปสถิติรายบุคคล (เซลล์ 5 คน)</h2>
+            <p class="text-[11px] text-slate-400">อัปเดตแบบเรียลไทม์ตาม Transaction ล่าสุด</p>
+          </div>
+          <span class="text-xs font-mono bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700">S01 - S05</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
+              <tr>
+                <th class="px-3.5 py-3">รหัส</th>
+                <th class="px-3.5 py-3">ชื่อเซลล์</th>
+                <th class="px-3.5 py-3 text-center">แชตทั้งหมด</th>
+                <th class="px-3.5 py-3 text-center text-emerald-700">ทันเวลา</th>
+                <th class="px-3.5 py-3 text-center text-red-600 font-bold bg-red-50/50">หักแต้ม (10-19)</th>
+                <th class="px-3.5 py-3 text-center text-amber-700">ช้าเดินทาง</th>
+                <th class="px-3.5 py-3 text-center text-indigo-700">ตอบกะดึก</th>
+                <th class="px-3.5 py-3 text-right">เฉลี่ย (นาที)</th>
+              </tr>
+            </thead>
+            <tbody id="salesTableBody" class="divide-y divide-slate-100">
+              <!-- Populated dynamically via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Table: 2 Pages Breakdown -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden flex flex-col">
+        <div class="p-4 bg-slate-800 text-white flex justify-between items-center">
+          <div>
+            <h2 class="font-bold text-sm">📱 สรุปสถิติแยกตามเพจ (2 เพจ)</h2>
+            <p class="text-[11px] text-slate-400">เปรียบเทียบภาระงานและผล SLA</p>
+          </div>
+          <span class="text-xs font-mono bg-slate-700 text-slate-300 px-2 py-1 rounded">2 Channels</span>
+        </div>
+        <div class="p-4 space-y-4 flex-1 flex flex-col justify-around">
+          
+          <!-- Page 1 Card -->
+          <div class="p-4 rounded-xl border border-blue-200 bg-blue-50/40">
+            <div class="flex justify-between items-center mb-2">
+              <span class="font-bold text-slate-900 text-sm">PAGE-01: TechGadget TH</span>
+              <span id="page1CountBadge" class="text-xs bg-blue-100 text-blue-800 font-semibold px-2 py-0.5 rounded">0 แชต</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs mt-3">
+              <div class="p-2 bg-white rounded-lg border border-slate-200 shadow-2xs">
+                <div class="text-slate-500 text-[10px]">หักแต้มสะสม</div>
+                <div id="page1Penalties" class="font-bold text-red-600 text-base font-mono">0</div>
+              </div>
+              <div class="p-2 bg-white rounded-lg border border-slate-200 shadow-2xs">
+                <div class="text-slate-500 text-[10px]">ช้าเดินทาง</div>
+                <div id="page1Delays" class="font-bold text-amber-600 text-base font-mono">0</div>
+              </div>
+              <div class="p-2 bg-white rounded-lg border border-slate-200 shadow-2xs">
+                <div class="text-slate-500 text-[10px]">เวลาเฉลี่ย</div>
+                <div id="page1Avg" class="font-bold text-slate-800 text-base font-mono">0.0 น.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 2 Card -->
+          <div class="p-4 rounded-xl border border-pink-200 bg-pink-50/40">
+            <div class="flex justify-between items-center mb-2">
+              <span class="font-bold text-slate-900 text-sm">PAGE-02: BeautyCare TH</span>
+              <span id="page2CountBadge" class="text-xs bg-pink-100 text-pink-800 font-semibold px-2 py-0.5 rounded">0 แชต</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-xs mt-3">
+              <div class="p-2 bg-white rounded-lg border border-slate-200 shadow-2xs">
+                <div class="text-slate-500 text-[10px]">หักแต้มสะสม</div>
+                <div id="page2Penalties" class="font-bold text-red-600 text-base font-mono">0</div>
+              </div>
+              <div class="p-2 bg-white rounded-lg border border-slate-200 shadow-2xs">
+                <div class="text-slate-500 text-[10px]">ช้าเดินทาง</div>
+                <div id="page2Delays" class="font-bold text-amber-600 text-base font-mono">0</div>
+              </div>
+              <div class="p-2 bg-white rounded-lg border border-slate-200 shadow-2xs">
+                <div class="text-slate-500 text-[10px]">เวลาเฉลี่ย</div>
+                <div id="page2Avg" class="font-bold text-slate-800 text-base font-mono">0.0 น.</div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Live Transaction Table -->
+    <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden">
+      <div class="p-4 bg-slate-900 text-white flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h2 class="font-bold text-sm">📝 รายการแชตและผลประเมิน SLA ล่าสุด (Raw Logs Transaction)</h2>
+          <p class="text-[11px] text-slate-400">ข้อมูลเชื่อมต่อกับฐานข้อมูลจำลองและ n8n Inbound Events</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="totalLogsCount" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-lg border border-slate-700">ทั้งหมด: 0 รายการ</span>
+          <a href="Sales_Chat_SLA_Monitoring_System.xlsx" download class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1 rounded-lg font-medium transition flex items-center gap-1">
+            ⬇️ โหลด Excel
+          </a>
+        </div>
+      </div>
+      <div class="overflow-x-auto max-h-96">
+        <table class="w-full text-left text-xs">
+          <thead class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200 sticky top-0">
+            <tr>
+              <th class="px-4 py-2.5">รหัสแชต</th>
+              <th class="px-4 py-2.5">เพจ</th>
+              <th class="px-4 py-2.5">เซลล์</th>
+              <th class="px-4 py-2.5">เวลาลูกค้าทัก</th>
+              <th class="px-4 py-2.5">เวลาเซลล์ตอบ</th>
+              <th class="px-4 py-2.5 text-center">ระยะเวลา (นาที)</th>
+              <th class="px-4 py-2.5">ช่วงเวลา</th>
+              <th class="px-4 py-2.5">สถานะ SLA</th>
+              <th class="px-4 py-2.5 text-center">แต้มหัก</th>
+              <th class="px-4 py-2.5">AI Intent</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody" class="divide-y divide-slate-100">
+            <!-- Dynamically populated -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Real-time Synchronization Script -->
+  <script>
+    const salesNames = {
+      'S01': 'สมชาย (Somchai)',
+      'S02': 'สุดา (Suda)',
+      'S03': 'อนันต์ (Anan)',
+      'S04': 'พิมพ์ (Pim)',
+      'S05': 'กรณ์ (Korn)'
+    };
+
+    const initialBaselineLogs = [
+      { chatId: 'CHAT-1001', pageId: 'PAGE-01', salesId: 'S01', inbound: '10:15', outbound: '10:22', duration: 7, window: '10:00-19:00 (เวลาทำงาน)', status: 'ทันเวลา', penalty: 0, intent: 'สอบถามราคา' },
+      { chatId: 'CHAT-1002', pageId: 'PAGE-02', salesId: 'S02', inbound: '11:30', outbound: '11:42', duration: 12, window: '10:00-19:00 (เวลาทำงาน)', status: 'ทันเวลา', penalty: 0, intent: 'สอบถามสต็อก' },
+      { chatId: 'CHAT-1003', pageId: 'PAGE-01', salesId: 'S03', inbound: '14:00', outbound: '14:09', duration: 9, window: '10:00-19:00 (เวลาทำงาน)', status: 'ทันเวลา', penalty: 0, intent: 'ติดตามพัสดุ' },
+      { chatId: 'CHAT-1004', pageId: 'PAGE-02', salesId: 'S04', inbound: '15:20', outbound: '15:31', duration: 11, window: '10:00-19:00 (เวลาทำงาน)', status: 'ทันเวลา', penalty: 0, intent: 'สอบถามวิธีใช้' },
+      { chatId: 'CHAT-1005', pageId: 'PAGE-01', salesId: 'S05', inbound: '16:40', outbound: '16:45', duration: 5, window: '10:00-19:00 (เวลาทำงาน)', status: 'ทันเวลา', penalty: 0, intent: 'ปิดการขาย' },
+      { chatId: 'CHAT-1006', pageId: 'PAGE-01', salesId: 'S01', inbound: '10:45', outbound: '11:08', duration: 23, window: '10:00-19:00 (เวลาทำงาน)', status: 'หักแต้ม (เกิน 15 นาที)', penalty: 1, intent: 'สอบถามสเปก' },
+      { chatId: 'CHAT-1007', pageId: 'PAGE-02', salesId: 'S02', inbound: '13:10', outbound: '13:35', duration: 25, window: '10:00-19:00 (เวลาทำงาน)', status: 'หักแต้ม (เกิน 15 นาที)', penalty: 1, intent: 'เคลมสินค้า' },
+      { chatId: 'CHAT-1008', pageId: 'PAGE-01', salesId: 'S03', inbound: '15:00', outbound: '15:19', duration: 19, window: '10:00-19:00 (เวลาทำงาน)', status: 'หักแต้ม (เกิน 15 นาที)', penalty: 1, intent: 'ขอใบกำกับภาษี' },
+      { chatId: 'CHAT-1009', pageId: 'PAGE-02', salesId: 'S04', inbound: '17:15', outbound: '17:48', duration: 33, window: '10:00-19:00 (เวลาทำงาน)', status: 'หักแต้ม (เกิน 15 นาที)', penalty: 1, intent: 'สอบถามโปรโมชั่น' },
+      { chatId: 'CHAT-1010', pageId: 'PAGE-01', salesId: 'S05', inbound: '18:30', outbound: '18:52', duration: 22, window: '10:00-19:00 (เวลาทำงาน)', status: 'หักแต้ม (เกิน 15 นาที)', penalty: 1, intent: 'สอบถามสาขา' },
+      { chatId: 'CHAT-1011', pageId: 'PAGE-01', salesId: 'S01', inbound: '08:30', outbound: '08:42', duration: 12, window: '08:00-10:00 (ช่วงเดินทาง)', status: 'ทันเวลา', penalty: 0, intent: 'สอบถามการส่ง' },
+      { chatId: 'CHAT-1012', pageId: 'PAGE-02', salesId: 'S02', inbound: '08:45', outbound: '09:25', duration: 40, window: '08:00-10:00 (ช่วงเดินทาง)', status: 'ล่าช้าช่วงเดินทาง (ไม่หักแต้ม)', penalty: 0, intent: 'สอบถามส่วนผสม' },
+      { chatId: 'CHAT-1013', pageId: 'PAGE-01', salesId: 'S03', inbound: '09:10', outbound: '09:38', duration: 28, window: '08:00-10:00 (ช่วงเดินทาง)', status: 'ล่าช้าช่วงเดินทาง (ไม่หักแต้ม)', penalty: 0, intent: 'สอบถามโค้ดลด' },
+      { chatId: 'CHAT-1014', pageId: 'PAGE-02', salesId: 'S04', inbound: '09:30', outbound: '09:40', duration: 10, window: '08:00-10:00 (ช่วงเดินทาง)', status: 'ทันเวลา', penalty: 0, intent: 'สอบถามสต็อก' },
+      { chatId: 'CHAT-1015', pageId: 'PAGE-01', salesId: 'S05', inbound: '19:15', outbound: '19:25', duration: 10, window: '19:00-22:00 (ช่วงเดินทาง)', status: 'ทันเวลา', penalty: 0, intent: 'เช็กสถานะส่ง' },
+      { chatId: 'CHAT-1016', pageId: 'PAGE-02', salesId: 'S01', inbound: '19:40', outbound: '20:25', duration: 45, window: '19:00-22:00 (ช่วงเดินทาง)', status: 'ล่าช้าช่วงเดินทาง (ไม่หักแต้ม)', penalty: 0, intent: 'สอบถามวิธีสั่ง' },
+      { chatId: 'CHAT-1017', pageId: 'PAGE-01', salesId: 'S02', inbound: '20:10', outbound: '20:42', duration: 32, window: '19:00-22:00 (ช่วงเดินทาง)', status: 'ล่าช้าช่วงเดินทาง (ไม่หักแต้ม)', penalty: 0, intent: 'สอบถามประกัน' },
+      { chatId: 'CHAT-1018', pageId: 'PAGE-02', salesId: 'S03', inbound: '21:00', outbound: '21:12', duration: 12, window: '19:00-22:00 (ช่วงเดินทาง)', status: 'ทันเวลา', penalty: 0, intent: 'ถามของแถม' },
+      { chatId: 'CHAT-1019', pageId: 'PAGE-01', salesId: 'S04', inbound: '22:30', outbound: '22:40', duration: 10, window: '22:00-08:00 (นอกเวลาทำการ)', status: 'ตอบกะดึก (บันทึกสถิติพิเศษ)', penalty: 0, intent: 'คำถามทั่วไป' },
+      { chatId: 'CHAT-1020', pageId: 'PAGE-02', salesId: 'S05', inbound: '23:45', outbound: '00:15', duration: 30, window: '22:00-08:00 (นอกเวลาทำการ)', status: 'ตอบกะดึก (บันทึกสถิติพิเศษ)', penalty: 0, intent: 'สอบถามสต็อก' },
+      { chatId: 'CHAT-1021', pageId: 'PAGE-01', salesId: 'S01', inbound: '01:20', outbound: '01:35', duration: 15, window: '22:00-08:00 (นอกเวลาทำการ)', status: 'ตอบกะดึก (บันทึกสถิติพิเศษ)', penalty: 0, intent: 'สนใจสินค้า' },
+      { chatId: 'CHAT-1022', pageId: 'PAGE-02', salesId: 'S02', inbound: '06:15', outbound: '06:30', duration: 15, window: '22:00-08:00 (นอกเวลาทำการ)', status: 'ตอบกะดึก (บันทึกสถิติพิเศษ)', penalty: 0, intent: 'สั่งซื้อด่วน' },
+      { chatId: 'CHAT-1023', pageId: 'PAGE-01', salesId: 'S03', inbound: '14:30', outbound: '15:15', duration: 45, window: '10:00-19:00 (เวลาทำงาน)', status: 'ยกเว้น SLA (AI กรอง)', penalty: 0, intent: 'สติกเกอร์/ขอบคุณ' },
+      { chatId: 'CHAT-1024', pageId: 'PAGE-02', salesId: 'S04', inbound: '17:00', outbound: '17:14', duration: 14, window: '10:00-19:00 (เวลาทำงาน)', status: 'ทันเวลา', penalty: 0, intent: 'สอบถามโปร' }
+    ];
+
+    function getStoredLogs() {
+      const raw = localStorage.getItem('chat_sla_audit_logs');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch(e) {}
+      }
+      // Save baseline if not present
+      localStorage.setItem('chat_sla_audit_logs', JSON.stringify(initialBaselineLogs));
+      return initialBaselineLogs;
+    }
+
+    function refreshDashboardData() {
+      const logs = getStoredLogs();
+
+      // 1. Calculate Aggregates
+      let totalPenalty = 0;
+      let totalCommuteDelays = 0;
+      let totalNightResponses = 0;
+      let totalDuration = 0;
+
+      const salesMap = {
+        'S01': { total: 0, onTime: 0, penalty: 0, delay: 0, night: 0, durSum: 0 },
+        'S02': { total: 0, onTime: 0, penalty: 0, delay: 0, night: 0, durSum: 0 },
+        'S03': { total: 0, onTime: 0, penalty: 0, delay: 0, night: 0, durSum: 0 },
+        'S04': { total: 0, onTime: 0, penalty: 0, delay: 0, night: 0, durSum: 0 },
+        'S05': { total: 0, onTime: 0, penalty: 0, delay: 0, night: 0, durSum: 0 }
+      };
+
+      const pageMap = {
+        'PAGE-01': { total: 0, penalty: 0, delay: 0, durSum: 0 },
+        'PAGE-02': { total: 0, penalty: 0, delay: 0, durSum: 0 }
+      };
+
+      logs.forEach(r => {
+        const p = parseInt(r.penalty || 0, 10);
+        const dur = parseFloat(r.duration || 0);
+        totalPenalty += p;
+        totalDuration += dur;
+
+        const isDelay = r.status && r.status.includes('ล่าช้า');
+        const isNight = r.status && r.status.includes('กะดึก');
+        const isOnTime = r.status && r.status.includes('ทันเวลา');
+
+        if (isDelay) totalCommuteDelays++;
+        if (isNight) totalNightResponses++;
+
+        if (salesMap[r.salesId]) {
+          salesMap[r.salesId].total++;
+          salesMap[r.salesId].penalty += p;
+          salesMap[r.salesId].durSum += dur;
+          if (isOnTime) salesMap[r.salesId].onTime++;
+          if (isDelay) salesMap[r.salesId].delay++;
+          if (isNight) salesMap[r.salesId].night++;
+        }
+
+        if (pageMap[r.pageId]) {
+          pageMap[r.pageId].total++;
+          pageMap[r.pageId].penalty += p;
+          pageMap[r.pageId].durSum += dur;
+          if (isDelay) pageMap[r.pageId].delay++;
+        }
+      });
+
+      const avgDur = logs.length ? (totalDuration / logs.length).toFixed(1) : '0.0';
+
+      // 2. Render Top KPI Cards
+      document.getElementById('kpiTotalPenalty').textContent = totalPenalty;
+      document.getElementById('kpiCommuteDelays').textContent = totalCommuteDelays;
+      document.getElementById('kpiNightResponses').textContent = totalNightResponses;
+      document.getElementById('kpiAvgDuration').textContent = avgDur;
+      document.getElementById('totalLogsCount').textContent = `ทั้งหมด: ${logs.length} รายการ`;
+
+      // 3. Render Sales Table Body
+      const salesTbody = document.getElementById('salesTableBody');
+      salesTbody.innerHTML = '';
+      ['S01', 'S02', 'S03', 'S04', 'S05'].forEach(sid => {
+        const s = salesMap[sid];
+        const sAvg = s.total ? (s.durSum / s.total).toFixed(1) : '0.0';
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+        tr.innerHTML = `
+          <td class="px-3.5 py-3 font-semibold text-slate-900">${sid}</td>
+          <td class="px-3.5 py-3">${salesNames[sid]}</td>
+          <td class="px-3.5 py-3 text-center font-medium">${s.total}</td>
+          <td class="px-3.5 py-3 text-center text-emerald-600 font-semibold">${s.onTime}</td>
+          <td class="px-3.5 py-3 text-center font-bold text-red-600 bg-red-50/50">${s.penalty}</td>
+          <td class="px-3.5 py-3 text-center text-amber-700 font-medium">${s.delay}</td>
+          <td class="px-3.5 py-3 text-center text-indigo-700 font-medium">${s.night}</td>
+          <td class="px-3.5 py-3 text-right font-mono font-medium">${sAvg}</td>
+        `;
+        salesTbody.appendChild(tr);
+      });
+
+      // 4. Render Page Summaries
+      const p1 = pageMap['PAGE-01'];
+      const p2 = pageMap['PAGE-02'];
+      document.getElementById('page1CountBadge').textContent = `${p1.total} แชต`;
+      document.getElementById('page1Penalties').textContent = p1.penalty;
+      document.getElementById('page1Delays').textContent = p1.delay;
+      document.getElementById('page1Avg').textContent = (p1.total ? (p1.durSum / p1.total).toFixed(1) : '0.0') + ' น.';
+
+      document.getElementById('page2CountBadge').textContent = `${p2.total} แชต`;
+      document.getElementById('page2Penalties').textContent = p2.penalty;
+      document.getElementById('page2Delays').textContent = p2.delay;
+      document.getElementById('page2Avg').textContent = (p2.total ? (p2.durSum / p2.total).toFixed(1) : '0.0') + ' น.';
+
+      // 5. Render Transaction Table Body
+      const logsTbody = document.getElementById('logsTableBody');
+      logsTbody.innerHTML = '';
+      logs.slice(0, 30).forEach(r => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50 transition';
+
+        let badgeClass = 'bg-emerald-100 text-emerald-800';
+        if (r.penalty > 0) badgeClass = 'bg-red-100 text-red-800 font-bold';
+        else if (r.status && r.status.includes('ล่าช้า')) badgeClass = 'bg-amber-100 text-amber-800';
+        else if (r.status && r.status.includes('กะดึก')) badgeClass = 'bg-indigo-100 text-indigo-800';
+        else if (r.status && r.status.includes('ยกเว้น')) badgeClass = 'bg-slate-200 text-slate-700';
+
+        tr.innerHTML = `
+          <td class="px-4 py-2 font-mono text-slate-700 font-semibold">${r.chatId}</td>
+          <td class="px-4 py-2">${r.pageId}</td>
+          <td class="px-4 py-2 font-semibold text-slate-800">${r.salesId}</td>
+          <td class="px-4 py-2">${r.inbound}</td>
+          <td class="px-4 py-2">${r.outbound}</td>
+          <td class="px-4 py-2 text-center font-bold ${r.duration > 15 ? 'text-red-600' : 'text-emerald-600'}">${r.duration}</td>
+          <td class="px-4 py-2 text-slate-600">${r.window}</td>
+          <td class="px-4 py-2"><span class="px-2 py-0.5 rounded text-[11px] font-medium ${badgeClass}">${r.status}</span></td>
+          <td class="px-4 py-2 text-center font-bold ${r.penalty > 0 ? 'text-red-600 bg-red-50' : 'text-slate-400'}">${r.penalty}</td>
+          <td class="px-4 py-2 text-slate-500">${r.intent || '-'}</td>
+        `;
+        logsTbody.appendChild(tr);
+      });
+    }
+
+    function resetToDefaultData() {
+      if (confirm('คุณต้องการรีเซ็ตข้อมูลเป็นชุดข้อมูลเริ่มต้นหรือไม่?')) {
+        localStorage.setItem('chat_sla_audit_logs', JSON.stringify(initialBaselineLogs));
+        refreshDashboardData();
+      }
+    }
+
+    // Auto-listen to changes from other tabs (index.html)
+    window.addEventListener('storage', function(e) {
+      if (e.key === 'chat_sla_audit_logs') {
+        refreshDashboardData();
+        const badge = document.getElementById('syncStatusBadge');
+        badge.className = 'inline-flex items-center gap-1 text-xs text-emerald-800 bg-emerald-200 border border-emerald-300 px-2 py-0.5 rounded-full font-bold animate-pulse';
+        setTimeout(() => {
+          badge.className = 'inline-flex items-center gap-1 text-xs text-emerald-700 bg-emerald-100 border border-emerald-200 px-2 py-0.5 rounded-full font-medium';
+        }, 1500);
+      }
+    });
+
+    // Initial load & 2-second background polling
+    window.onload = function() {
+      refreshDashboardData();
+      setInterval(refreshDashboardData, 2000);
+    };
+  </script>
+
+</body>
+</html>

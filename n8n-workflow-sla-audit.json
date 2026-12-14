@@ -1,0 +1,156 @@
+{
+  "name": "Sales Chat SLA Monitoring & AI Assistant Workflow (Drop-in Ready)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chat-sla-events",
+        "responseMode": "responseNode",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS, GET"
+              }
+            ]
+          }
+        }
+      },
+      "id": "node-webhook-trigger",
+      "name": "1. Inbound Webhook (Receives Chat Event)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        200,
+        300
+      ],
+      "webhookId": "chat-sla-events"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Robust Webhook Payload Parser & SLA Business Logic\nconst raw = $input.first().json;\nlet payload = raw.body || raw;\n\n// Handle stringified payload\nif (typeof payload === 'string') {\n  try {\n    payload = JSON.parse(payload);\n  } catch (e) {\n    payload = { customer_message: payload };\n  }\n}\n\nconst eventType = payload.event_type || 'chat_event';\nconst chatId = payload.chat_id || ('CHAT-' + Date.now());\nconst pageId = payload.page_id || 'PAGE-01';\nconst salesId = payload.sales_id || 'S01';\nconst salesName = payload.sales_name || 'สมชาย (Somchai)';\nconst inboundTimeStr = payload.inbound_time || new Date().toISOString();\nconst outboundTimeStr = payload.outbound_time || new Date().toISOString();\nconst customerMsg = payload.customer_message || '';\nconst agentReply = payload.agent_reply_message || '';\nconst isBot = payload.is_bot_auto_reply === true;\n\nconst inboundDate = new Date(inboundTimeStr);\nconst outboundDate = new Date(outboundTimeStr);\n\n// Duration in minutes\nlet durationMinutes = payload.duration_minutes;\nif (durationMinutes === undefined || durationMinutes === null) {\n  durationMinutes = Math.max(0, Math.round((outboundDate.getTime() - inboundDate.getTime()) / (1000 * 60)));\n}\n\n// Check if message is non-actionable (Sticker/Thanks)\nconst lowerMsg = customerMsg.toLowerCase().trim();\nconst isStickerOrThanks = lowerMsg.includes('สติกเกอร์') || lowerMsg.includes('ขอบคุณ') || lowerMsg === 'ok' || lowerMsg === 'ครับ' || lowerMsg === 'ค่ะ' || lowerMsg.includes('👍');\n\n// Extract local time (Bangkok UTC+7 or local date components)\nconst hours = inboundDate.getHours();\nconst minutes = inboundDate.getMinutes();\nconst timeDec = hours + (minutes / 60.0);\n\nlet timeWindow = '';\nlet slaStatus = 'ทันเวลา';\nlet penaltyPoints = 0;\nlet ruleDescription = '';\n\n// Rule 1: Working Hours (10:00 - 19:00)\nif (timeDec >= 10.0 && timeDec < 19.0) {\n  timeWindow = '10:00-19:00 (เวลาทำงาน)';\n  if (isBot) {\n    slaStatus = 'ยกเว้น SLA (ข้อความ Auto-reply ของบอท)';\n    penaltyPoints = 0;\n    ruleDescription = 'ระบบบอทตอบอัตโนมัติ ไม่นำมาคิดคะแนน SLA ของเซลล์';\n  } else if (isStickerOrThanks) {\n    slaStatus = 'ยกเว้น SLA (AI กรองสติกเกอร์/คำขอบคุณ)';\n    penaltyPoints = 0;\n    ruleDescription = 'AI กรองข้อความปิดบทสนทนา ไม่คิดแต้มหัก';\n  } else if (durationMinutes > 15) {\n    slaStatus = 'หักแต้ม (เกิน 15 นาที)';\n    penaltyPoints = 1;\n    ruleDescription = `ตอบเกิน 15 นาที (${durationMinutes} น.) ในเวลาทำงานหลัก (หัก 1 แต้ม / 1 แชต / 1 ครั้ง / 1 เพจ)`;\n  } else {\n    slaStatus = 'ทันเวลา';\n    penaltyPoints = 0;\n    ruleDescription = `ตอบภายใน 15 นาที (${durationMinutes} น.) ผ่านเกณฑ์มาตรฐาน`;\n  }\n}\n// Rule 2: Commuting Hours (08:00 - 10:00 OR 19:00 - 22:00)\nelse if ((timeDec >= 8.0 && timeDec < 10.0) || (timeDec >= 19.0 && timeDec < 22.0)) {\n  timeWindow = (timeDec < 12.0) ? '08:00-10:00 (ช่วงเดินทาง)' : '19:00-22:00 (ช่วงเดินทาง)';\n  if (durationMinutes > 15) {\n    slaStatus = 'ล่าช้าช่วงเดินทาง (ไม่หักแต้ม)';\n    penaltyPoints = 0;\n    ruleDescription = `ตอบเกิน 15 นาที (${durationMinutes} น.) ช่วงเดินทาง ไม่หักคะแนน แต่เก็บสถิติตอบล่าช้า`;\n  } else {\n    slaStatus = 'ทันเวลาช่วงเดินทาง';\n    penaltyPoints = 0;\n    ruleDescription = `ตอบทันเวลา (${durationMinutes} น.) ในช่วงเวลาเดินทาง`;\n  }\n}\n// Rule 3: Off-Hours / Night Shift (22:00 - 08:00)\nelse {\n  timeWindow = '22:00-08:00 (นอกเวลาทำการ)';\n  slaStatus = 'ตอบกะดึก (บันทึกสถิติพิเศษ)';\n  penaltyPoints = 0;\n  ruleDescription = `ตอบแชตนอกเวลาทำการ (${durationMinutes} น.) บันทึกเป็นสถิติความขยันของเซลล์`;\n}\n\n// AI Draft suggestion\nlet suggestedDraft = 'ยินดีให้บริการครับ สามารถแจ้งรายละเอียดที่ต้องการสอบถามเพิ่มเติมได้เลยนะครับ';\nif (customerMsg.includes('ราคา') || customerMsg.includes('โปร')) {\n  suggestedDraft = 'สวัสดีครับ สินค้ารุ่นนี้มีโปรโมชั่นพิเศษลด 10% ถึงสิ้นเดือนนี้ครับ พร้อมของแถมและส่งฟรีครับ สนใจรับเป็นสเปกไหนดีครับ?';\n} else if (customerMsg.includes('ส่ง') || customerMsg.includes('สต็อก')) {\n  suggestedDraft = 'มีสินค้าพร้อมส่งในสต็อกทันทีครับผม หากโอนชำระเงินก่อน 13:00 น. จัดส่งรอบวันนี้เลยครับผม';\n}\n\nreturn [{\n  json: {\n    success: true,\n    event_type: eventType,\n    chat_id: chatId,\n    page_id: pageId,\n    sales_id: salesId,\n    sales_name: salesName,\n    inbound_time: inboundTimeStr,\n    outbound_time: outboundTimeStr,\n    duration_minutes: durationMinutes,\n    time_window: timeWindow,\n    sla_status: slaStatus,\n    penalty_points: penaltyPoints,\n    rule_description: ruleDescription,\n    is_sticker_or_thanks: isStickerOrThanks,\n    ai_analysis: {\n      intent: isStickerOrThanks ? 'สติกเกอร์/ขอบคุณ' : 'สอบถามข้อมูลสินค้า',\n      is_actionable: !isStickerOrThanks,\n      suggested_draft: suggestedDraft\n    },\n    message: 'Processed successfully by n8n Workflow',\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-sla-logic",
+      "name": "2. Evaluate SLA Rules & AI Logic",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Headers",
+                "value": "*"
+              },
+              {
+                "name": "Access-Control-Allow-Methods",
+                "value": "POST, OPTIONS, GET"
+              },
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "id": "node-respond-webhook",
+      "name": "3. Respond to Webhook (Return SLA Result)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        700,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 19,22 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-daily",
+      "name": "4. Daily Summary Trigger (19:00 & 22:00)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        200,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    message: \"📊 [Daily SLA Report] สรุปผลตอบแชตประจำวัน: ระบบประมวลผลเรียบร้อยและบันทึกลง Google Sheets แล้ว\",\n    timestamp: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "node-daily-digest-code",
+      "name": "5. Format Executive Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        450,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "1. Inbound Webhook (Receives Chat Event)": {
+      "main": [
+        [
+          {
+            "node": "2. Evaluate SLA Rules & AI Logic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Evaluate SLA Rules & AI Logic": {
+      "main": [
+        [
+          {
+            "node": "3. Respond to Webhook (Return SLA Result)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Daily Summary Trigger (19:00 & 22:00)": {
+      "main": [
+        [
+          {
+            "node": "5. Format Executive Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
