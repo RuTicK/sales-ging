@@ -367,9 +367,9 @@ async function ask(prompt,tier){
   const s=await getS();
   if(!s)throw{code:'unavailable',message:'AI ใช้ไม่ได้ในหน้านี้'};
   let last;
-  for(let i=0;i<3;i++){
+  for(let i=0;i<4;i++){
     try{const r=await s(prompt,{modelTier:tier||'default',cache:false});const m=String(r.text||'').match(/\{[\s\S]*\}/);if(!m)throw{code:'parse',message:'อ่านคำตอบของ AI ไม่ได้'};return JSON.parse(m[0])}
-    catch(e){last=e;if(e&&(e.code==='not_granted'||e.status===503||e.status===400))break;await sleep(2500*(i+1))}
+    catch(e){last=e;if(e&&(e.code==='not_granted'||e.status===503||e.status===400))break;await sleep((e&&e.status===429?5000:2500)*(i+1))}
   }
   throw last||{message:'ข้อผิดพลาด'};
 }
@@ -394,7 +394,7 @@ $('startBtn').addEventListener('click',async()=>{
   const seller=$('seller').value.trim();
   if(!seller){$('seller').focus();$('seller').placeholder='กรุณาใส่ชื่อผู้เข้าทดสอบก่อนเริ่ม';return}
   try{STATUS=await api('/api/status')}catch(e){}
-  if(STATUS&&(!STATUS.ai||!STATUS.db)){const n=$('noAI');n.style.display='block';n.textContent='ยังเริ่มสอบไม่ได้ เพราะผู้ดูแลยังไม่ได้ใส่ '+[!STATUS.ai&&'ANTHROPIC_API_KEY',!STATUS.db&&'DATABASE_URL'].filter(Boolean).join(' และ ')+' ใน Vercel';n.scrollIntoView({block:'center'});return}
+  if(STATUS&&(!STATUS.ai||!STATUS.db)){const n=$('noAI');n.style.display='block';n.textContent='ยังเริ่มสอบไม่ได้ เพราะผู้ดูแลยังไม่ได้ใส่ '+[!STATUS.ai&&'GEMINI_API_KEY',!STATUS.db&&'DATABASE_URL'].filter(Boolean).join(' และ ')+' ใน Vercel';n.scrollIntoView({block:'center'});return}
   const info=$('clinic').value.trim()||CFG.info;
   const pool=shuffle(PERS.filter(x=>x.id!=='random'));
   const n=Math.min(CFG.n,pool.length);
@@ -456,7 +456,7 @@ async function custTurn(c,nudge){
     if(!c.lastC)c.lastC=now();
     c.lastAt=now();if(cur!==c)c.unread++;
     if(st!=='ongoing'){c.status=st;c.lastC=0;c.endAt=now()}
-  }catch(e){c.err=e.code==='not_granted'?'ระบบไม่อนุญาตคำขอนี้':e.status===503?'ระบบ AI ยังไม่ได้ตั้งค่า (ต้องใส่ ANTHROPIC_API_KEY ใน Vercel)':'ลูกค้าตอบไม่ได้ชั่วคราว'}
+  }catch(e){c.err=e.code==='not_granted'?'ระบบไม่อนุญาตคำขอนี้':e.status===429?'AI ฟรีถูกใช้ถี่เกินโควตา รอสักครู่แล้วกดลองอีกครั้ง':e.status===503?'ระบบ AI ยังไม่ได้ตั้งค่า (ต้องใส่ GEMINI_API_KEY ใน Vercel)':'ลูกค้าตอบไม่ได้ชั่วคราว'}
   c.busy=false;
   drawList();if(cur===c)drawMsgs();
   if(c.again&&c.status==='ongoing'){c.again=false;custTurn(c)}
@@ -789,7 +789,7 @@ $('dBody').addEventListener('keydown',e=>{const tr=e.target.closest('tr[data-id]
 
 route();
 let STATUS=null;
-api('/api/status').then(s=>{STATUS=s;const miss=[];if(!s.ai)miss.push('ANTHROPIC_API_KEY');if(!s.db)miss.push('DATABASE_URL');if(!s.admin)miss.push('ADMIN_PASSWORD');
+api('/api/status').then(s=>{STATUS=s;const miss=[];if(!s.ai)miss.push('GEMINI_API_KEY');if(!s.db)miss.push('DATABASE_URL');if(!s.admin)miss.push('ADMIN_PASSWORD');
   if(miss.length){const n=$('noAI');n.style.display='block';n.textContent='ระบบยังตั้งค่าไม่ครบ ผู้ดูแลต้องเพิ่มค่าเหล่านี้ใน Vercel: '+miss.join(', ')}}).catch(()=>{});
 }
 </script>
