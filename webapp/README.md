@@ -18,6 +18,11 @@
 | `DATABASE_URL` | Connection string ของ Neon project `beq-sales-test` |
 | `ADMIN_PASSWORD` | รหัสผู้ดูแลสำหรับ Dashboard และการตั้งค่า |
 
+## ติดตั้งบน Vercel ของคุณเอง (คลิกเดียว)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FRuTicK%2Fsales-ging&root-directory=webapp&project-name=beq-sales-test&repository-name=beq-sales-test&env=GEMINI_API_KEY,ADMIN_PASSWORD&envDescription=GEMINI_API_KEY%20from%20aistudio.google.com%2C%20ADMIN_PASSWORD%20for%20the%20dashboard&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%7D%5D)
+
+ตารางในฐานข้อมูลจะถูกสร้างอัตโนมัติตอนใช้งานครั้งแรก
+
 ## ฐานข้อมูล (Neon)
 ```sql
 CREATE TABLE results (id text PRIMARY KEY, session text, seller text, at bigint NOT NULL, data jsonb NOT NULL, created_at timestamptz DEFAULT now());

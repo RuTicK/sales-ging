@@ -2,7 +2,7 @@ import { db, body, send, fail, isAdmin } from './_lib.js';
 
 export default async function handler(req, res) {
   try {
-    const sql = db();
+    const sql = await db();
     if (req.method === 'GET') {
       const rows = await sql`SELECT data FROM config WHERE key = 'clinic'`;
       return send(res, 200, { exists: rows.length > 0, data: rows[0] ? rows[0].data : null });

@@ -1,9 +1,20 @@
 import { neon } from '@neondatabase/serverless';
 import crypto from 'node:crypto';
 
-export function db() {
-  if (!process.env.DATABASE_URL) throw Object.assign(new Error('DATABASE_URL is not set'), { status: 503 });
-  return neon(process.env.DATABASE_URL);
+let ready = null;
+// Returns a SQL client; creates the two tables the first time, so any empty Postgres database works.
+export async function db() {
+  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!url) throw Object.assign(new Error('DATABASE_URL is not set'), { status: 503 });
+  const sql = neon(url);
+  if (!ready) {
+    ready = (async () => {
+      await sql`CREATE TABLE IF NOT EXISTS results (id text PRIMARY KEY, session text, seller text, at bigint NOT NULL, data jsonb NOT NULL, created_at timestamptz DEFAULT now())`;
+      await sql`CREATE TABLE IF NOT EXISTS config (key text PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz DEFAULT now())`;
+    })().catch(e => { ready = null; throw e; });
+  }
+  await ready;
+  return sql;
 }
 
 function same(a, b) {
