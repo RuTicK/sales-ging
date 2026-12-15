@@ -375,7 +375,7 @@ const CLINIC_DEFAULT=`คลินิก: BEQ CLINIC (บีอีคิว ค�
 
 const PERS=[
  {id:'detail',style:'พิมพ์เป็นประโยคพอประมาณ ถามทีละ 1-2 เรื่อง ลงท้าย ครับ บางทีใช้ศัพท์อังกฤษปน เช่น graft, FUE, รีวิว',name:'คุณเอก',full:'เอกชัย ศรีสุข',ini:'อ',type:'ผมบางด้านหน้า ถามละเอียด',color:'#2f6fdb',start:40,g:'ชาย อายุ 34 ใช้ ครับ',
-  trait:'พนักงานออฟฟิศ ผมเถิกเป็นรูปตัว M หาข้อมูลมาเยอะ ถามละเอียดเรื่องวิธีปลูก ราคาต่อกราฟต์ ใครเป็นคนทำ เจ็บไหม ผมจะดูธรรมชาติไหม ถ้าเซลล์ตอบกว้าง ๆ หรือเดาจะถามย้ำ',
+  trait:'พนักงานออฟฟิศ ผมเถิกด้านหน้า หาข้อมูลมาเยอะ ถามละเอียดเรื่องวิธีปลูก ราคาต่อกราฟต์ ใครเป็นคนทำ เจ็บไหม ผมจะดูธรรมชาติไหม ถ้าเซลล์ตอบกว้าง ๆ หรือเดาจะถามย้ำ',
   secret:'กังวลที่สุดว่าผลจะดูไม่เป็นธรรมชาติและเพื่อนที่ทำงานจะรู้ จะยอมนัดประเมินถ้าเซลล์อธิบายชัด ให้ข้อมูลถูกต้อง และชวนมาให้แพทย์ดูหนังศีรษะจริง'},
  {id:'haggle',style:'พิมพ์ห้วน ๆ ไม่ค่อยใส่หางเสียง ชอบพูดว่า ลดได้ไหม แพงไปนะ ที่อื่นเขาให้... บางทีส่งแค่ ?',name:'พี่วิทย์',full:'วิทยา ทองดี',ini:'ว',type:'ต่อราคา เทียบที่อื่น',color:'#c2410c',start:40,g:'ชาย อายุ 45 ใช้ ครับ',
   trait:'เจ้าของกิจการ ได้ใบเสนอราคาคลินิกอื่นที่ถูกกว่า และได้ยินว่าไปทำที่ตุรกีถูกมาก ต่อราคาและขอของแถมตลอด พูดตรง',
@@ -397,18 +397,19 @@ const PERS=[
   secret:'มีโรคความดันที่คุมได้ด้วยยา กังวลเรื่องความปลอดภัย จะนัดถ้าเซลล์อธิบายง่าย ๆ ใจเย็น ไม่ใช้ศัพท์เยอะ และบอกว่าแพทย์จะดูประวัติสุขภาพก่อน'},
  {id:'random',name:'สุ่มลูกค้า',full:'-',ini:'?',type:'ผู้เข้าสอบไม่รู้ว่าจะเจอแบบไหน',color:'#475569',start:40}
 ];
-const PIMG={detail:'m',haggle:'crown',shy:'part',angry:'prev',rush:'m',student:'diffuse',elder:'bald'};
+const PIMG={detail:['m','front'],haggle:'crown',shy:'part',angry:'prev',rush:['front','m'],student:'diffuse',elder:'bald'};
 const PKNOW={detail:'expert',elder:'novice'};
 const KNOW={
  expert:{label:'รู้เรื่องปลูกผมดี',rule:'หาข้อมูลมาเยอะมาก รู้ศัพท์อย่าง FUE, FUT, กราฟต์, แนวไรผม, ยา minoxidil และ finasteride, PRP ถามคำถามเชิงเทคนิค เช่น อัตรารอดของกราฟต์ ความหนาแน่นต่อตารางเซนติเมตร ใครเป็นคนเจาะและฝังกราฟต์ ถ้าเซลล์ตอบผิด มั่ว หรือเลี่ยง จะจับได้ทันทีและความเชื่อใจลดลงมาก'},
  some:{label:'รู้บ้างนิดหน่อย',rule:'เคยอ่านรีวิวมาบ้าง รู้ว่าการปลูกผมคือการย้ายรากผม แต่ไม่รู้รายละเอียด สับสนศัพท์บางคำ'},
  novice:{label:'ไม่รู้เรื่องปลูกผมเลย',rule:'ไม่รู้อะไรเกี่ยวกับการปลูกผมเลย และเข้าใจผิดได้ เช่น คิดว่าเป็นการใส่ผมปลอมหรือวิก ถามว่าผมที่ปลูกเป็นผมของใคร จะหลุดไหม ต้องโกนหัวไหม ไม่เข้าใจศัพท์เทคนิค ถ้าเซลล์ใช้ศัพท์โดยไม่อธิบาย จะงงและถามซ้ำ'}};
-const HIMG={m:'ผมเถิกด้านหน้าเป็นรูปตัว M',crown:'ผมบางกลางกระหม่อม มองเห็นหนังศีรษะ',part:'แนวแสกกว้าง ผมบางตามแนวแสก',diffuse:'ผมบางทั่วศีรษะ โดยเฉพาะด้านบน',bald:'ศีรษะล้านด้านบนเกือบทั้งหมด เหลือผมด้านข้างและด้านหลัง',prev:'ผมที่ปลูกจากคลินิกเดิมขึ้นบาง ๆ ไม่สม่ำเสมอ'};
+const HIMG={m:'ผมเถิกด้านหน้าเป็นรูปตัว M',front:'ผมเถิกด้านหน้าแนวตรง หน้าผากกว้าง (ไม่ใช่ตัว M)',crown:'ผมบางกลางกระหม่อม มองเห็นหนังศีรษะ',part:'แนวแสกกว้าง ผมบางตามแนวแสก',diffuse:'ผมบางทั่วศีรษะ โดยเฉพาะด้านบน',bald:'ศีรษะล้านด้านบนเกือบทั้งหมด เหลือผมด้านข้างและด้านหลัง',prev:'ผมที่ปลูกจากคลินิกเดิมขึ้นบาง ๆ ไม่สม่ำเสมอ'};
 const SVGC={};
 function hairSVG(k){
   if(SVGC[k])return SVGC[k];
   let seed=k.length*977+k.charCodeAt(0);const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
   const dens=(u,v)=>{const r2=u*u+v*v;
+    if(k==='front')return v<-0.48?0.06:(v<-0.36?0.4:0.85);
     if(k==='m')return (v<-0.5&&Math.abs(u)>0.22&&Math.abs(u)<0.75)?0.08:(v<-0.82?0.15:0.85);
     if(k==='crown'){const d=Math.hypot(u,v-0.2);return d<0.36?0.12:d<0.5?0.45:0.85}
     if(k==='part'){const a=Math.abs(u);return (v<0.65&&a<0.1)?0.15:(v<0.65&&a<0.28)?0.5:0.8}
@@ -529,7 +530,7 @@ $('startBtn').addEventListener('click',async()=>{
   const gaps=[0];for(let i=1;i<n;i++)gaps.push(gaps[i-1]+25+Math.floor(Math.random()*45));
   T={seller,info,sla:CFG.sla,start:now(),end:now()+CFG.min*60000,session:'s'+now()+Math.random().toString(36).slice(2,6),done:false,
     chats:pool.slice(0,n).map((p,i)=>({id:'c'+i,p,d:DIFFS[Math.floor(Math.random()*DIFFS.length)],arrive:gaps[i]*1000,status:'pending',msgs:[],interest:0,mood:'',lastC:0,times:[],busy:false,again:false,tmr:0,nudges:0,unread:0,lastAt:0,err:''}))};
-  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];c.img=PIMG[c.p.id]||'diffuse';c.imgSent=false;const ps=PHOTOS.filter(x=>x.cat===c.img);c.photo=ps.length?ps[Math.floor(Math.random()*ps.length)].id:null}
+  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];{const pi=PIMG[c.p.id]||'diffuse';c.img=Array.isArray(pi)?pi[Math.floor(Math.random()*pi.length)]:pi}c.imgSent=false;const ps=PHOTOS.filter(x=>x.cat===c.img);c.photo=ps.length?ps[Math.floor(Math.random()*ps.length)].id:null}
   if(T.chats.length>=2)for(const need of ['expert','novice']){
     if(T.chats.some(c=>c.know===need))continue;
     const free=T.chats.filter(c=>!PKNOW[c.p.id]&&(c.know==='some'||T.chats.filter(x=>x.know===c.know).length>1));
@@ -970,7 +971,7 @@ function openRow(id){
   const d1=$('delOne');if(d1)d1.addEventListener('click',()=>askDelete('ลบผลแชตนี้','จะลบผลสอบแชตของ '+(r.pfull||r.pname)+' ('+r.seller+') ออกจากระบบ',{id:r.id},false));
 }
 function closeOv(){$('ov').style.display='none'}
-const PCATS=['m','crown','part','diffuse','bald','prev'];
+const PCATS=['m','front','crown','part','diffuse','bald','prev'];
 async function renderPhotos(){
   let list=[];try{list=(await api('/api/photos')).photos||[]}catch(e){$('phMsg').textContent='โหลดรูปไม่ได้';return}
   $('photoCats').innerHTML=PCATS.map(k=>{const ps=list.filter(p=>p.cat===k);return `<div class="phcat"><div><b style="font-size:15px">${esc(HIMG[k])}</b><div class="lab">${ps.length?ps.length+' รูป':'ยังไม่มีรูป (ใช้ภาพวาดจำลอง)'}</div></div><div class="phs">${ps.map(p=>`<div class="ph"><img src="/api/photos?id=${encodeURIComponent(p.id)}" alt="" loading="lazy"><button class="btnD" data-delphoto="${esc(p.id)}" aria-label="ลบรูปนี้">ลบ</button></div>`).join('')}<label class="upl">+ เพิ่มรูป<input type="file" accept="image/*" multiple hidden data-upcat="${k}"></label></div></div>`}).join('');

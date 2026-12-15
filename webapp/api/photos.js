@@ -2,7 +2,7 @@ import { db, body, send, fail, isAdmin, sameOrigin } from './_lib.js';
 
 // Real hair photos the clinic uploads for the AI customers to send.
 // Stored in the config table under keys "photo:<id>" so no new table is needed.
-const CATS = ['m', 'crown', 'part', 'diffuse', 'bald', 'prev'];
+const CATS = ['m', 'front', 'crown', 'part', 'diffuse', 'bald', 'prev'];
 
 export default async function handler(req, res) {
   try {
