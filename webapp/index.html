@@ -534,10 +534,10 @@ $('startBtn').addEventListener('click',async()=>{
   const info=$('clinic').value.trim()||CFG.info;
   const pool=shuffle(PERS.filter(x=>x.id!=='random'));
   const n=Math.min(CFG.n,pool.length);
-  const gaps=[0];for(let i=1;i<n;i++)gaps.push(gaps[i-1]+25+Math.floor(Math.random()*45));
+  const base=n>1?Math.max(45,Math.min(130,CFG.min*60*0.45/(n-1))):0,gaps=[0];for(let i=1;i<n;i++)gaps.push(gaps[i-1]+Math.round(base*(0.6+Math.random()*0.8)));
   T={seller,info,sla:CFG.sla,start:now(),end:now()+CFG.min*60000,session:'s'+now()+Math.random().toString(36).slice(2,6),done:false,
     chats:pool.slice(0,n).map((p,i)=>({id:'c'+i,p,d:DIFFS[Math.floor(Math.random()*DIFFS.length)],arrive:gaps[i]*1000,status:'pending',msgs:[],interest:0,mood:'',lastC:0,times:[],busy:false,again:false,tmr:0,nudges:0,unread:0,lastAt:0,err:''}))};
-  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];{const pi=PIMG[c.p.id]||'diffuse';c.img=Array.isArray(pi)?pi[Math.floor(Math.random()*pi.length)]:pi}c.imgSent=false;const sx=/^หญิง/.test(c.p.g||'')?'f':'m',same=PHOTOS.filter(x=>x.cat===c.img&&x.sex===sx),ps=same.length?same:PHOTOS.filter(x=>x.cat===c.img&&!x.sex);c.photo=ps.length?ps[Math.floor(Math.random()*ps.length)].id:null}
+  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];{const pi=PIMG[c.p.id]||'diffuse';c.img=Array.isArray(pi)?pi[Math.floor(Math.random()*pi.length)]:pi}c.pace={rush:0.55,student:0.8,angry:0.8,elder:1.6,shy:1.2}[c.p.id]||1;c.seenAt=0;c.imgSent=false;const sx=/^หญิง/.test(c.p.g||'')?'f':'m',same=PHOTOS.filter(x=>x.cat===c.img&&x.sex===sx),ps=same.length?same:PHOTOS.filter(x=>x.cat===c.img&&!x.sex);c.photo=ps.length?ps[Math.floor(Math.random()*ps.length)].id:null}
   if(T.chats.length>=2)for(const need of ['expert','novice']){
     if(T.chats.some(c=>c.know===need))continue;
     const free=T.chats.filter(c=>!PKNOW[c.p.id]&&(c.know==='some'||T.chats.filter(x=>x.know===c.know).length>1));
@@ -567,6 +567,7 @@ ${T.info}
 กติกา:
 - คุณคือคนไทยจริง ๆ ที่พิมพ์แชตจากมือถือ ไม่ใช่ AI ไม่ใช่พนักงาน และไม่ใช่นักเขียน พิมพ์ภาษาพูดแบบแชตจริง: สั้น ไม่เป็นทางการ อาจพิมพ์ผิดหรือไม่เว้นวรรคบ้าง ไม่ขอบคุณหรือชมเซลล์ทุกครั้ง ไม่สรุปหรือทวนสิ่งที่เซลล์พูด ไม่ทำเป็นข้อ ๆ ไม่ใช้ภาษาสวยหรู ไม่จำเป็นต้องตอบครบทุกประเด็น บางทีถามเรื่องที่คนจริงสงสัย เช่น จอดรถได้ไหม ใกล้ BTS ไหม จ่ายบัตรได้ไหม ผ่อนได้ไหม ต้องหยุดงานกี่วัน
 - สไตล์การพิมพ์ของคุณ: ${c.p.style||'พิมพ์แบบแชตทั่วไป'}
+- คุยแบบคนจริง: ถามทีละเรื่อง ไม่ยิงหลายคำถามพร้อมกัน บางครั้งตอบแค่ "ครับ" "อ๋อ" "โอเค" "อืม..." หรือ "แล้ว...?" ได้ ไม่ต้องมีคำถามใหม่ทุกครั้ง ถ้าเซลล์ส่งมาหลายข้อความ ให้ตอบเรื่องที่คุณสนใจที่สุด ไม่ต้องตอบครบทุกประโยค ถ้าเซลล์ถามคำถาม ให้ตอบคำถามนั้นก่อน
 - แบ่งเป็นข้อความ (bubble) สั้น ๆ 1-3 ข้อความ แบบคนพิมพ์ส่งทีละท่อน ส่วนใหญ่ 1-2 ข้อความ อีโมจิไม่ต้องใส่ทุกครั้ง
 - อยู่ในบทบาทตลอด ห้ามบอกว่าเป็น AI ห้ามช่วยหรือสอนเซลล์
 - ปรับระดับความสนใจ (0-100) จากคำตอบล่าสุดของเซลล์: ตอบตรงคำถาม ถามอาการและความต้องการ เห็นใจ ให้ข้อมูลตรงกับข้อมูลคลินิก จัดการข้อกังวลได้ ชวนให้แพทย์ประเมิน = เพิ่ม; ตอบไม่ตรง ข้อมูลผิด สัญญาผลลัพธ์เกินจริงหรือรับประกัน 100% วินิจฉัยแทนแพทย์ ว่าคลินิกอื่น ไม่สุภาพ ยัดเยียด ตอบยาวไม่เข้ากับบุคลิก ตอบช้า = ลด เปลี่ยนครั้งละไม่เกิน 20
@@ -590,13 +591,13 @@ ${c.msgs.length?c.msgs.map(tline).join('\n'):'(ยังไม่มี คุ�
 async function custTurn(c,nudge){
   if(!T||T.done||c.status!=='ongoing')return;
   if(c.busy){c.again=true;return}
-  c.busy=true;c.err='';drawList();if(cur===c)drawMsgs();
+  c.busy=true;c.err='';c.seenAt=now();drawList();if(cur===c)drawMsgs();
   const t0=now();
   try{
     const r=await ask(custPrompt(c,nudge),'default',c.msgs.filter(m=>m.img).slice(-3).map(m=>m.img));
     let parts=(Array.isArray(r.replies)?r.replies:[r.reply]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,3);
     if(!parts.length)parts=['...'];
-    const typeMs=s=>Math.min(6000,800+s.length*55+Math.random()*600);
+    const typeMs=s=>Math.min(12000,(1000+s.length*110+Math.random()*1500)*(c.pace||1));
     await sleep(Math.max(0,typeMs(parts[0])-(now()-t0)));
     if(!T||T.done)return;
     c.interest=Math.max(0,Math.min(100,Math.round(+r.interest||c.interest)));
@@ -614,7 +615,7 @@ async function custTurn(c,nudge){
   }catch(e){c.err=e.code==='not_granted'?'ระบบไม่อนุญาตคำขอนี้':e.status===429?'AI ฟรีถูกใช้ถี่เกินโควตา รอสักครู่แล้วกดลองอีกครั้ง':e.status===503?'ระบบ AI ยังไม่ได้ตั้งค่า (ต้องใส่ GEMINI_API_KEY ใน Vercel)':'ลูกค้าตอบไม่ได้ชั่วคราว'}
   c.busy=false;
   drawList();if(cur===c)drawMsgs();
-  if(c.again&&c.status==='ongoing'){c.again=false;custTurn(c)}
+  if(c.again&&c.status==='ongoing'){c.again=false;clearTimeout(c.tmr);c.tmr=setTimeout(()=>readThenReply(c),Math.round(readDelay(c)/2))}
   checkAllDone();
 }
 
@@ -697,7 +698,7 @@ function drawMsgs(){
   c.msgs.forEach((m,k)=>{
     const tm=new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
     if(m.who==='c')html+=`<div class="m c">${cimgHTML(m,true)}${(m.pid||m.cimg)?`<button class="savebtn" data-saveimg="${k}">⤓ บันทึกรูป</button>`:''}${m.text?esc(m.text):''}<small>${tm}</small></div>`;
-    else{const late=m.sec!=null&&m.sec>lim,seen=k<lastC||c.busy||c.status!=='ongoing';html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}${seen?' · อ่านแล้ว':''}</small></div>`}
+    else{const late=m.sec!=null&&m.sec>lim,seen=(c.seenAt&&c.seenAt>=m.at)||k<lastC||c.status!=='ongoing';html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}${seen?' · อ่านแล้ว':''}</small></div>`}
   });
   if(c.status==='booked')html+=`<div class="sys">ลูกค้าตกลงนัดหมายแล้ว</div>`;
   if(c.status==='lost')html+=`<div class="sys">ลูกค้าออกจากแชตแล้ว</div>`;
@@ -739,9 +740,19 @@ function send(extra){
   let sec=null;if(c.lastC){sec=(now()-c.lastC)/1000;c.times.push(sec);c.lastC=0;c.nudges=0}
   c.msgs.push({who:'s',text:t,img,thumb,sec:sec!=null?Math.round(sec):null,at:now()});c.lastAt=now();
   $('txt').value='';drafts[c.id]='';drawMsgs();drawList();updKpi();
-  clearTimeout(c.tmr);c.tmr=setTimeout(()=>custTurn(c),2500);
+  clearTimeout(c.tmr);c.tmr=setTimeout(()=>readThenReply(c),readDelay(c));
+}
+// Real customers don't answer the instant a message lands: they look at the phone a bit later,
+// sometimes step away, and wait while the seller is still typing more.
+function readDelay(c){const p=c.pace||1;return Math.round((Math.random()<0.15?18000+Math.random()*35000:3500+Math.random()*7000)*p)}
+let lastKey=0;
+function readThenReply(c){
+  if(!T||T.done||c.status!=='ongoing')return;
+  if(cur===c&&$('txt').value.trim()&&now()-lastKey<5000){c.tmr=setTimeout(()=>readThenReply(c),2500);return}
+  custTurn(c);
 }
 $('sendBtn').addEventListener('click',()=>send());
+$('txt').addEventListener('input',()=>{lastKey=now()});
 async function shrink(file,max,q){const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.naturalWidth*s));cv.height=Math.max(1,Math.round(im.naturalHeight*s));const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',q)}finally{URL.revokeObjectURL(url)}}
 async function sendFile(f){
   if(!f||!cur||!/^image\//.test(f.type))return;
