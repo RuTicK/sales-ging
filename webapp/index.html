@@ -598,7 +598,7 @@ async function custTurn(c,nudge){
     const r=await ask(custPrompt(c,nudge),'default',c.msgs.filter(m=>m.img).slice(-3).map(m=>m.img));
     let parts=(Array.isArray(r.replies)?r.replies:[r.reply]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,c.p.id==='angry'?3:2);
     if(!parts.length)parts=['...'];
-    const typeMs=s=>Math.min(12000,(1000+s.length*110+Math.random()*1500)*(c.pace||1));
+    const typeMs=s=>Math.min(6000,(600+s.length*55+Math.random()*800)*(c.pace||1));
     await sleep(Math.max(0,typeMs(parts[0])-(now()-t0)));
     if(!T||T.done)return;
     c.interest=Math.max(0,Math.min(100,Math.round(+r.interest||c.interest)));
@@ -606,7 +606,7 @@ async function custTurn(c,nudge){
     const st=r.status==='lost'?'lost':(r.status==='booked'||r.status==='bought')?'booked':'ongoing';
     const sendImg=(r.send_image===true||r.send_image==='true')&&!c.imgSent;if(sendImg)c.imgSent=true;
     const deliver=(m,last)=>{c.msgs.push(m);if(last&&!c.lastC)c.lastC=now();c.lastAt=now();if(cur!==c)c.unread++;drawList();if(cur===c)drawMsgs()};
-    if(sendImg){deliver({who:'c',text:'',cimg:c.img,pid:c.photo||null,thought:'',at:now()});await sleep(900+Math.random()*800)}
+    if(sendImg){deliver({who:'c',text:'',cimg:c.img,pid:c.photo||null,thought:'',at:now()});await sleep(500+Math.random()*500)}
     for(let i=0;i<parts.length;i++){
       if(i>0)await sleep(typeMs(parts[i]));
       if(!T||T.done)return;
@@ -746,11 +746,11 @@ function send(extra){
 }
 // Real customers don't answer the instant a message lands: they look at the phone a bit later,
 // sometimes step away, and wait while the seller is still typing more.
-function readDelay(c){const p=c.pace||1;return Math.round((Math.random()<0.15?18000+Math.random()*35000:3500+Math.random()*7000)*p)}
+function readDelay(c){const p=c.pace||1;return Math.round((Math.random()<0.08?10000+Math.random()*15000:1500+Math.random()*3500)*p)}
 let lastKey=0;
 function readThenReply(c){
   if(!T||T.done||c.status!=='ongoing')return;
-  if(cur===c&&$('txt').value.trim()&&now()-lastKey<5000){c.tmr=setTimeout(()=>readThenReply(c),2500);return}
+  if(cur===c&&$('txt').value.trim()&&now()-lastKey<5000){c.tmr=setTimeout(()=>readThenReply(c),1500);return}
   custTurn(c);
 }
 $('sendBtn').addEventListener('click',()=>send());
