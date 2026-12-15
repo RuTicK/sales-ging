@@ -16,6 +16,8 @@ export default async function handler(req, res) {
         sla: Math.max(10, Math.min(3600, Math.round(+d.sla || 120))),
         n: Math.max(1, Math.min(7, Math.round(+d.n || 5))),
         min: Math.max(3, Math.min(90, Math.round(+d.min || 15))),
+        sheet: d.sheet !== false,
+        showRes: d.showRes === true,
         at: Date.now()
       };
       await sql`INSERT INTO config (key, data, updated_at) VALUES ('clinic', ${JSON.stringify(clean)}::jsonb, now())

@@ -50,8 +50,7 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .tabs a[aria-current=page]{background:#fff;color:var(--brand);font-weight:600}
 </style>
 <header><div class="wrap">
-  <div><h1>แบบทดสอบเซลล์ BEQ HAIR CLINIC</h1><p>ลูกค้าทยอยทักเข้ามาในกล่องข้อความ เซลล์ต้องสลับตอบให้ทันเวลาและชวนนัดให้ได้มากที่สุด</p></div>
-  <nav class="tabs"><a href="#test" id="tabTest" aria-current="page">ทำแบบทดสอบ</a><a href="#dashboard" id="tabDash">Dashboard &amp; SLA</a></nav>
+  <div><h1 id="hTitle">แบบทดสอบเซลล์ BEQ HAIR CLINIC</h1><p id="hSub">ลูกค้าทยอยทักเข้ามาในกล่องข้อความ เซลล์ต้องสลับตอบให้ทันเวลาและชวนนัดให้ได้มากที่สุด</p></div>
 </div></header>
 
 <style>
@@ -61,7 +60,7 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:16px}
 .rules div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
 .rules b{display:block;font-family:Prompt,sans-serif;font-size:28px;color:var(--bt);line-height:1.1}
-.cfg{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.cfg{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .cfg summary{cursor:pointer;font-family:Prompt,sans-serif;font-weight:500;min-height:28px}
 .cfg textarea{min-height:300px;font-size:15px}
 .cfg .nums{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 12px}.cfg .nums input{width:140px;display:block;margin-top:4px}
@@ -78,20 +77,8 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
     <div><b id="rT">15 นาที</b>เวลาสอบทั้งหมด หมดเวลาแล้วระบบส่งคำตอบให้อัตโนมัติ</div>
     <div><b>ชวนนัด</b>ปิดการขายได้เมื่อลูกค้าตกลงนัดประเมินหรือจองคิว ต้องพิมพ์เอง วางข้อความไม่ได้</div>
   </div>
-  <details class="cfg"><summary>ตั้งค่าสำหรับผู้คุมสอบ: ข้อมูลคลินิก, SLA, จำนวนลูกค้า, เวลาสอบ</summary>
-    <p class="lab">ลูกค้า AI และผู้ประเมินใช้ข้อมูลนี้ตัดสินว่าเซลล์ให้ข้อมูลถูกต้องไหม กดบันทึกแล้วทุกเครื่องที่เปิดเว็บนี้จะใช้ชุดเดียวกัน</p>
-    <label class="lab" style="display:block;margin-bottom:10px">รหัสผู้ดูแล (ใช้ตอนกดบันทึก)<input id="adminPw" type="password" autocomplete="off" style="max-width:260px;display:block;margin-top:4px"></label>
-    <div class="nums">
-      <label class="lab">SLA ต่อข้อความ (วินาที)<input id="slaSec" type="number" min="10" max="3600" step="5"></label>
-      <label class="lab">จำนวนลูกค้าต่อรอบ<input id="nCust" type="number" min="1" max="7" step="1"></label>
-      <label class="lab">เวลาสอบ (นาที)<input id="testMin" type="number" min="3" max="90" step="1"></label>
-    </div>
-    <textarea id="clinic" aria-label="ข้อมูลคลินิก"></textarea>
-    <div class="row" style="margin-top:8px;align-items:center"><button class="btn" id="saveClinic">บันทึกการตั้งค่า</button><button class="btn2" id="resetClinic">คืนค่าเริ่มต้น</button><span class="lab" id="cfgMsg"></span></div>
-  </details>
   <div class="go">
     <button class="btnA" id="startBtn">เริ่มทำแบบทดสอบ</button>
-    <label class="row" style="align-items:center;gap:8px;font-size:15px"><input type="checkbox" id="showSheet" checked style="width:20px;height:20px"> ให้เซลล์เปิดดูข้อมูลคลินิกระหว่างทดสอบ</label>
   </div>
 </main>
 
@@ -257,6 +244,18 @@ table.t tbody tr.click{cursor:pointer}table.t tbody tr.click:hover{background:va
       <button class="btn2" id="refresh">รีเฟรช</button>
     </div>
   </div>
+  <details class="cfg" id="cfgWrap" hidden><summary>ตั้งค่าแบบทดสอบ: ข้อมูลคลินิก, SLA, จำนวนลูกค้า, เวลาสอบ</summary>
+    <p class="lab">ลูกค้า AI และผู้ประเมินใช้ข้อมูลนี้ตัดสินว่าเซลล์ให้ข้อมูลถูกต้องไหม กดบันทึกแล้วทุกเครื่องที่เปิดเว็บนี้จะใช้ชุดเดียวกัน</p>
+    <div class="nums">
+      <label class="lab">SLA ต่อข้อความ (วินาที)<input id="slaSec" type="number" min="10" max="3600" step="5"></label>
+      <label class="lab">จำนวนลูกค้าต่อรอบ<input id="nCust" type="number" min="1" max="7" step="1"></label>
+      <label class="lab">เวลาสอบ (นาที)<input id="testMin" type="number" min="3" max="90" step="1"></label>
+    </div>
+    <label class="row" style="align-items:center;gap:8px;margin:0 0 6px"><input type="checkbox" id="cfgSheet" style="width:20px;height:20px"> ให้เซลล์เปิดดูข้อมูลคลินิกระหว่างทดสอบ</label>
+    <label class="row" style="align-items:center;gap:8px;margin:0 0 12px"><input type="checkbox" id="cfgShowRes" style="width:20px;height:20px"> ให้เซลล์เห็นคะแนนและผลประเมินหลังสอบเสร็จ</label>
+    <textarea id="clinic" aria-label="ข้อมูลคลินิก"></textarea>
+    <div class="row" style="margin-top:8px;align-items:center"><button class="btn" id="saveClinic">บันทึกการตั้งค่า</button><button class="btn2" id="resetClinic">คืนค่าเริ่มต้น</button><span class="lab" id="cfgMsg"></span></div>
+  </details>
   <div class="demo" id="demoNote">กำลังแสดงข้อมูลตัวอย่างเพื่อดูหน้าตา ไม่ได้บันทึกและไม่ใช่ผลสอบจริง <button class="btn2" id="demoOff" style="min-height:32px;font-size:13px;margin-left:8px">ซ่อนตัวอย่าง</button></div>
   <div id="dBody"></div>
 </main>
@@ -400,14 +399,14 @@ const DIFFS=[
 
 
 /* ---------- config ---------- */
-const DEF={sla:120,n:5,min:15};
-let CFG={info:ls('beqClinicInfo')||CLINIC_DEFAULT,sla:+ls('beqSla')||DEF.sla,n:+ls('beqN')||DEF.n,min:+ls('beqMin')||DEF.min};
-function fillCfg(){$('clinic').value=CFG.info;$('slaSec').value=CFG.sla;$('nCust').value=CFG.n;$('testMin').value=CFG.min;
+const DEF={sla:120,n:5,min:15,sheet:true,showRes:false};
+let CFG={info:ls('beqClinicInfo')||CLINIC_DEFAULT,sla:+ls('beqSla')||DEF.sla,n:+ls('beqN')||DEF.n,min:+ls('beqMin')||DEF.min,sheet:DEF.sheet,showRes:DEF.showRes};
+function fillCfg(){$('cfgSheet').checked=CFG.sheet!==false;$('cfgShowRes').checked=!!CFG.showRes;$('clinic').value=CFG.info;$('slaSec').value=CFG.sla;$('nCust').value=CFG.n;$('testMin').value=CFG.min;
   $('rN').textContent=CFG.n+' ลูกค้า';$('rS').textContent='SLA '+fmtSec(CFG.sla);$('rT').textContent=CFG.min+' นาที'}
 fillCfg();
 $('seller').value=ls('hairSeller')||'';
 $('seller').addEventListener('input',()=>ls('hairSeller',$('seller').value));
-$('resetClinic').addEventListener('click',()=>{$('clinic').value=CLINIC_DEFAULT;$('slaSec').value=DEF.sla;$('nCust').value=DEF.n;$('testMin').value=DEF.min;$('cfgMsg').textContent='กดบันทึกเพื่อใช้ค่าเริ่มต้น'});
+$('resetClinic').addEventListener('click',()=>{$('cfgSheet').checked=true;$('cfgShowRes').checked=false;$('clinic').value=CLINIC_DEFAULT;$('slaSec').value=DEF.sla;$('nCust').value=DEF.n;$('testMin').value=DEF.min;$('cfgMsg').textContent='กดบันทึกเพื่อใช้ค่าเริ่มต้น'});
 async function api(path,opt){
   opt=opt||{};const headers={'content-type':'application/json'};
   const pw=opt.admin?(sessionStorage.getItem('beqAdmin')||''):'';if(pw)headers['x-admin-password']=pw;
@@ -422,7 +421,7 @@ const DBAPI={
   doc:p=>({
     get:async()=>{if(p!=='config/clinic')throw{status:404};const j=await api('/api/config');return{exists:!!j.exists,data:()=>j.data||{}}},
     set:async v=>{
-      if(p==='config/clinic')return api('/api/config',{method:'POST',adminPw:$('adminPw').value,body:{data:v}});
+      if(p==='config/clinic')return api('/api/config',{method:'POST',adminPw:sessionStorage.getItem('beqAdmin')||'',body:{data:v}});
       if(p.startsWith('results/'))return api('/api/results',{method:'POST',body:{code:testCode(),rec:v}});
       throw{status:404};
     }}),
@@ -431,15 +430,15 @@ const DBAPI={
 async function getDB(){return DBAPI}
 $('saveClinic').addEventListener('click',async()=>{
   const cl=(v,a,b,d)=>Math.max(a,Math.min(b,Math.round(+v||d)));
-  CFG={info:$('clinic').value.trim()||CLINIC_DEFAULT,sla:cl($('slaSec').value,10,3600,DEF.sla),n:cl($('nCust').value,1,7,DEF.n),min:cl($('testMin').value,3,90,DEF.min)};fillCfg();
+  CFG={info:$('clinic').value.trim()||CLINIC_DEFAULT,sla:cl($('slaSec').value,10,3600,DEF.sla),n:cl($('nCust').value,1,7,DEF.n),min:cl($('testMin').value,3,90,DEF.min),sheet:$('cfgSheet').checked,showRes:$('cfgShowRes').checked};fillCfg();
   ls('beqClinicInfo',CFG.info);ls('beqSla',String(CFG.sla));ls('beqN',String(CFG.n));ls('beqMin',String(CFG.min));
   $('cfgMsg').textContent='กำลังบันทึก...';
   const db=await getDB();
   if(!db){$('cfgMsg').textContent='บันทึกไว้ในเครื่องนี้แล้ว';return}
-  try{await db.doc('config/clinic').set({info:CFG.info,sla:CFG.sla,n:CFG.n,min:CFG.min,at:Date.now()});$('cfgMsg').textContent='บันทึกแล้ว ทุกเครื่องจะใช้การตั้งค่านี้'}
-  catch(e){$('cfgMsg').textContent=e&&e.status===401?'รหัสผู้ดูแลไม่ถูกต้อง บันทึกไว้ในเครื่องนี้เท่านั้น':'บันทึกส่วนกลางไม่ได้ บันทึกไว้ในเครื่องนี้เท่านั้น'}
+  try{await db.doc('config/clinic').set({info:CFG.info,sla:CFG.sla,n:CFG.n,min:CFG.min,sheet:CFG.sheet,showRes:CFG.showRes,at:Date.now()});$('cfgMsg').textContent='บันทึกแล้ว ทุกเครื่องจะใช้การตั้งค่านี้'}
+  catch(e){$('cfgMsg').textContent=e&&e.status===401?'ต้องเข้าสู่ระบบหัวหน้าก่อนจึงจะบันทึกได้':'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง'}
 });
-getDB().then(async db=>{if(!db)return;try{const s=await db.doc('config/clinic').get();if(s.exists){const d=s.data();CFG={info:String(d.info||CLINIC_DEFAULT),sla:+d.sla||DEF.sla,n:+d.n||DEF.n,min:+d.min||DEF.min};fillCfg();if(view==='dash')drawDash()}}catch(e){}});
+getDB().then(async db=>{if(!db)return;try{const s=await db.doc('config/clinic').get();if(s.exists){const d=s.data();CFG={info:String(d.info||CLINIC_DEFAULT),sla:+d.sla||DEF.sla,n:+d.n||DEF.n,min:+d.min||DEF.min,sheet:d.sheet!==false,showRes:!!d.showRes};fillCfg();if(view==='dash')drawDash()}}catch(e){}});
 
 /* ---------- AI ---------- */
 let sampleNS=null;
@@ -458,9 +457,12 @@ async function ask(prompt,tier,images){
 /* ---------- routing ---------- */
 let view='test',testView='setup';
 function show(v){testView=v;if(view!=='test')return;document.body.classList.toggle('playing',v==='play');for(const id of['setup','play','eval','dash'])$(id).style.display=id===v?'block':'none';window.scrollTo(0,0)}
+const isManager=()=>/^\/manager\/?$/.test(location.pathname)||location.hash==='#manager'||location.hash==='#dashboard';
 function route(){
-  view=location.hash==='#dashboard'?'dash':'test';
-  $('tabTest').setAttribute('aria-current',view==='test'?'page':'false');$('tabDash').setAttribute('aria-current',view==='dash'?'page':'false');
+  view=isManager()?'dash':'test';
+  $('hTitle').textContent=view==='dash'?'หน้าหัวหน้า: ผลทดสอบเซลล์ BEQ HAIR CLINIC':'แบบทดสอบเซลล์ BEQ HAIR CLINIC';
+  $('hSub').textContent=view==='dash'?'ดูผลสอบ บทสนทนา SLA และตั้งค่าแบบทดสอบ':'ลูกค้าทยอยทักเข้ามาในกล่องข้อความ เซลล์ต้องสลับตอบให้ทันเวลาและชวนนัดให้ได้มากที่สุด';
+  document.title=view==='dash'?'หน้าหัวหน้า · แบบทดสอบเซลล์ BEQ':'แบบทดสอบเซลล์ BEQ HAIR CLINIC';
   if(view==='dash'){document.body.classList.remove('playing');for(const id of['setup','play','eval'])$(id).style.display='none';$('dash').style.display='block';loadDash()}
   else{$('dash').style.display='none';show(testView)}
 }
@@ -490,7 +492,7 @@ $('startBtn').addEventListener('click',async()=>{
   }
   cur=null;filter='all';
   $('whoTest').textContent='ผู้เข้าสอบ: '+seller;
-  $('sheet').textContent=info;$('sheetBox').style.display=$('showSheet').checked?'block':'none';
+  $('sheet').textContent=info;$('sheetBox').style.display=CFG.sheet!==false?'block':'none';
   $('inbox').classList.remove('showChat','withInfo');
   for(const b of $('filters').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.f==='all');
   drawConv();drawList();show('play');tick();
@@ -723,6 +725,11 @@ ${c.msgs.map(tline).join('\n')}
 }
 
 function drawResult(recs,reason){
+  if(!CFG.showRes){
+    $('eval').innerHTML=`<div class="vhead"><div class="pf" style="opacity:.9">${esc(T.seller)}</div><h2>ส่งแบบทดสอบเรียบร้อย</h2><p style="margin:8px 0 0;font-size:17px">ขอบคุณที่ทำแบบทดสอบ หัวหน้าจะเป็นผู้ดูผลและบทสนทนา</p><p class="lab" id="saveMsg" style="color:#ffffffcc;margin:12px 0 0">กำลังบันทึกผล...</p></div><div class="go"><button class="btn2" id="newBtn">กลับหน้าแรก</button></div>`;
+    $('newBtn').addEventListener('click',()=>{T=null;cur=null;show('setup')});
+    return;
+  }
   const booked=recs.filter(r=>r.closed).length,all=recs.flatMap(r=>r.times),onT=all.filter(x=>x<=T.sla).length;
   const avgS=recs.length?Math.round(recs.reduce((a,r)=>a+r.score,0)/recs.length):0;
   const when=new Date(T.start).toLocaleString('th-TH',{dateStyle:'short',timeStyle:'short'});
@@ -757,7 +764,6 @@ function drawResult(recs,reason){
   </details>`).join('')}
   <div class="go">
     <button class="btnA" id="copyBtn">คัดลอกผลสอบส่งหัวหน้า</button>
-    <a class="btn2" href="#dashboard" style="display:inline-flex;align-items:center;padding:0 16px;border-radius:12px;text-decoration:none;min-height:44px">ดู Dashboard</a>
     <button class="btn2" id="newBtn">เริ่มการสอบใหม่</button>
   </div>
   <textarea id="copyArea" readonly style="display:none;margin-top:12px;min-height:220px"></textarea>`;
@@ -814,7 +820,7 @@ async function loadDash(){
   drawDash();
 }
 function showLogin(msg){
-  $('demoNote').style.display='none';
+  $('demoNote').style.display='none';$('cfgWrap').hidden=true;
   $('dBody').innerHTML=`<div class="empty" style="max-width:460px;margin:0 auto;text-align:left"><p class="pf" style="font-size:20px;color:var(--ink);margin:0 0 6px">สำหรับหัวหน้าและผู้ดูแล</p><p style="margin:0 0 12px">ใส่รหัสผู้ดูแลเพื่อดูผลสอบของเซลล์ทุกคน</p><form id="lg" class="row"><input id="lgPw" type="password" autocomplete="current-password" placeholder="รหัสผู้ดูแล" style="flex:1;min-width:180px"><button class="btn">เข้าสู่ระบบ</button></form><p class="lab" id="lgMsg" style="color:var(--bad)"></p><button class="btn2" id="demoOn2" style="margin-top:6px">ดูตัวอย่าง Dashboard</button></div>`;
   $('lgMsg').textContent=msg||'';
   $('lg').addEventListener('submit',e=>{e.preventDefault();const v=$('lgPw').value;if(!v)return;sessionStorage.setItem('beqAdmin',v);loadDash()});
@@ -825,10 +831,11 @@ $('refresh').addEventListener('click',loadDash);
 $('fSeller').addEventListener('change',drawDash);$('fRange').addEventListener('change',drawDash);
 $('demoOff').addEventListener('click',()=>{DEMO=false;DEMOROWS=null;$('fSeller').value='';loadDash()});
 function drawDash(){
+  $('cfgWrap').hidden=false;
   const base=DEMO?demoRows():ROWS;
   $('demoNote').style.display=DEMO?'block':'none';
   $('dSub').textContent=(DEMO?'ข้อมูลตัวอย่าง':SHARED?'รวมผลสอบของเซลล์ทุกคน':'ผลสอบในเครื่องนี้')+' · SLA ตอบแชต '+fmtSec(CFG.sla)+' ต่อข้อความ';
-  if(!base.length){$('dBody').innerHTML=`<div class="empty"><p class="pf" style="font-size:20px;color:var(--ink);margin:0 0 6px">ยังไม่มีผลสอบ</p><p style="margin:0 0 14px">ผลสอบจะขึ้นที่นี่ทันทีที่เซลล์ทำแบบทดสอบเสร็จ</p><div class="row" style="justify-content:center"><a class="btn" href="#test" style="display:inline-flex;align-items:center;padding:0 18px;border-radius:12px;color:#fff;text-decoration:none;min-height:44px">เริ่มทำแบบทดสอบ</a><button class="btn2" id="demoOn">ดูตัวอย่าง Dashboard</button></div></div>`;
+  if(!base.length){$('dBody').innerHTML=`<div class="empty"><p class="pf" style="font-size:20px;color:var(--ink);margin:0 0 6px">ยังไม่มีผลสอบ</p><p style="margin:0 0 14px">ผลสอบจะขึ้นที่นี่ทันทีที่เซลล์ทำแบบทดสอบเสร็จ</p><div class="row" style="justify-content:center"><a class="btn" href="/" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;padding:0 18px;border-radius:12px;color:#fff;text-decoration:none;min-height:44px">เปิดหน้าทดสอบของเซลล์</a><button class="btn2" id="demoOn">ดูตัวอย่าง Dashboard</button></div></div>`;
     $('demoOn').addEventListener('click',()=>{DEMO=true;loadDash()});return}
   const fs=$('fSeller').value,days=+$('fRange').value,since=days?Date.now()-days*864e5:0;
   const rows=base.filter(r=>(!fs||r.seller===fs)&&r.at>=since);
@@ -929,7 +936,7 @@ $('dBody').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const sr=e.t
 
 
 route();
-api('/api/status').then(s=>{STATUS=s;if(!s.admin){const l=$('adminPw').closest('label');if(l)l.style.display='none'}const miss=[];if(!s.ai)miss.push('GEMINI_API_KEY');if(!s.db)miss.push('DATABASE_URL');
+api('/api/status').then(s=>{STATUS=s;const miss=[];if(!s.ai)miss.push('GEMINI_API_KEY');if(!s.db)miss.push('DATABASE_URL');
   if(miss.length){const n=$('noAI');n.style.display='block';n.textContent='ระบบยังตั้งค่าไม่ครบ ผู้ดูแลต้องเพิ่มค่าเหล่านี้ใน Vercel: '+miss.join(', ')}}).catch(()=>{});
 }
 </script>
