@@ -70,6 +70,7 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .ph .sx{position:static;display:block;width:100%;margin-top:4px;min-height:24px;height:24px;font-size:12px;padding:0}.ph .sx:not(.on){color:var(--bad);border-color:var(--bad)}
 .m img.pic{cursor:zoom-in}.savebtn{display:inline-block;margin:0 0 6px;padding:4px 10px;min-height:30px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 #imgv{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}#imgv[hidden]{display:none!important}#imgv img{max-width:100%;max-height:78vh;border-radius:10px;background:#fff}
+.m small b.seen{font-weight:700;color:#fff}
 .upl{width:76px;height:76px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--mute);font-size:12px;text-align:center;line-height:1.3}
 @media(max-width:600px){.phcat{grid-template-columns:minmax(0,1fr)}}
 .cfg .nums{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 12px}.cfg .nums input{width:140px;display:block;margin-top:4px}
@@ -700,7 +701,7 @@ function drawMsgs(){
   c.msgs.forEach((m,k)=>{
     const tm=new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
     if(m.who==='c')html+=`<div class="m c">${cimgHTML(m,true)}${(m.pid||m.cimg)?`<button class="savebtn" data-saveimg="${k}">⤓ บันทึกรูป</button>`:''}${m.text?esc(m.text):''}<small>${tm}</small></div>`;
-    else{const late=m.sec!=null&&m.sec>lim,seen=(c.seenAt&&c.seenAt>=m.at)||k<lastC||c.status!=='ongoing';html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}${seen?' · อ่านแล้ว':''}</small></div>`}
+    else{const late=m.sec!=null&&m.sec>lim,seen=(c.seenAt&&c.seenAt>=m.at)||k<lastC||c.status!=='ongoing';html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}${seen?' · <b class="seen">อ่านแล้ว ✓✓</b>':' · ส่งแล้ว ✓'}</small></div>`}
   });
   if(c.status==='booked')html+=`<div class="sys">ลูกค้าตกลงนัดหมายแล้ว</div>`;
   if(c.status==='lost')html+=`<div class="sys">ลูกค้าออกจากแชตแล้ว</div>`;
@@ -750,6 +751,7 @@ function readDelay(c){const p=c.pace||1;return Math.round((Math.random()<0.08?10
 let lastKey=0;
 function readThenReply(c){
   if(!T||T.done||c.status!=='ongoing')return;
+  if(!c.seenAt||c.seenAt<c.lastAt){c.seenAt=now();if(cur===c)drawMsgs();c.tmr=setTimeout(()=>readThenReply(c),Math.round((700+Math.random()*1500)*(c.pace||1)));return}
   if(cur===c&&$('txt').value.trim()&&now()-lastKey<5000){c.tmr=setTimeout(()=>readThenReply(c),1500);return}
   custTurn(c);
 }
