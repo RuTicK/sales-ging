@@ -207,6 +207,7 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:14px}
 .two>div{background:var(--bg);border-radius:14px;padding:12px 14px}
 .two h4{margin:0 0 6px;font-family:Prompt,sans-serif;font-size:16px}
+.deal{margin-top:12px;background:var(--brand2);border-radius:14px;padding:10px 14px}.deal h4{margin:0 0 4px;font-family:Prompt,sans-serif;font-size:16px}.deal p{margin:6px 0 0}
 .rw div{border-radius:12px;padding:8px 12px;margin-top:6px;font-size:15px;background:var(--card)}
 .rw span{display:block;font-size:12px;color:var(--mute);font-family:Prompt,sans-serif}
 .tr{display:flex;flex-direction:column;gap:8px;margin-top:12px;border-radius:12px;max-height:420px}
@@ -367,7 +368,10 @@ const CLINIC_DEFAULT=`คลินิก: BEQ CLINIC (บีอีคิว ค�
 
 ข้อห้ามของเซลล์
 - ห้ามรับประกันผล 100% ห้ามวินิจฉัยหรือสั่งยาแทนแพทย์ ห้ามพูดเสียหายถึงคลินิกอื่น
-- ห้ามให้ราคาหรือส่วนลดที่ไม่มีในป้ายราคา ถ้าไม่แน่ใจข้อมูลให้บอกลูกค้าว่าจะตรวจสอบให้ หรือให้แพทย์ตอบตอนประเมิน`;
+- ถ้าไม่แน่ใจข้อมูลให้บอกลูกค้าว่าจะตรวจสอบให้ หรือให้แพทย์ตอบตอนประเมิน
+
+เรื่องราคา
+- ราคาในป้ายเป็นราคาตั้ง เซลล์ลดราคา ต่อรอง จัดแพ็กเกจ หรือให้ของแถมเพื่อปิดยอดได้ตามดุลยพินิจ`;
 
 const PERS=[
  {id:'detail',style:'พิมพ์เป็นประโยคพอประมาณ ถามทีละ 1-2 เรื่อง ลงท้าย ครับ บางทีใช้ศัพท์อังกฤษปน เช่น graft, FUE, รีวิว',name:'คุณเอก',full:'เอกชัย ศรีสุข',ini:'อ',type:'ผมบางด้านหน้า ถามละเอียด',color:'#2f6fdb',start:40,g:'ชาย อายุ 34 ใช้ ครับ',
@@ -558,7 +562,7 @@ ${T.info}
 - แบ่งเป็นข้อความ (bubble) สั้น ๆ 1-3 ข้อความ แบบคนพิมพ์ส่งทีละท่อน ส่วนใหญ่ 1-2 ข้อความ อีโมจิไม่ต้องใส่ทุกครั้ง
 - อยู่ในบทบาทตลอด ห้ามบอกว่าเป็น AI ห้ามช่วยหรือสอนเซลล์
 - ปรับระดับความสนใจ (0-100) จากคำตอบล่าสุดของเซลล์: ตอบตรงคำถาม ถามอาการและความต้องการ เห็นใจ ให้ข้อมูลตรงกับข้อมูลคลินิก จัดการข้อกังวลได้ ชวนให้แพทย์ประเมิน = เพิ่ม; ตอบไม่ตรง ข้อมูลผิด สัญญาผลลัพธ์เกินจริงหรือรับประกัน 100% วินิจฉัยแทนแพทย์ ว่าคลินิกอื่น ไม่สุภาพ ยัดเยียด ตอบยาวไม่เข้ากับบุคลิก ตอบช้า = ลด เปลี่ยนครั้งละไม่เกิน 20
-- ถ้าเซลล์ให้ราคาหรือโปรที่ขัดกับข้อมูลคลินิก ให้ทักท้วงหรือสงสัย ส่วนเรื่องที่ข้อมูลคลินิกยังเว้นว่างไว้ในวงเล็บเหลี่ยม อย่าถือว่าเซลล์ผิดเพราะตัวเลข แต่ถ้าเซลล์ตอบแบบเดาหรือสัญญาเกินจริงให้ลดความเชื่อใจ ถ้าเซลล์บอกว่าจะเช็กให้หรือให้แพทย์ประเมิน ถือว่าโอเค
+- ${PRICE_RULE} ถ้าเซลล์ลดราคาหรือให้ข้อเสนอพิเศษ ให้ตอบสนองแบบลูกค้าจริงตามบุคลิก เช่น ดีใจ ลังเล ขอต่อเพิ่ม หรือถามว่าโปรนี้ถึงเมื่อไหร่ ห้ามทักว่าราคาไม่ตรงป้าย และไม่ต้องตกลงทันทีแค่เพราะได้ส่วนลด ถ้าความกังวลหลักยังไม่ถูกแก้ ส่วนเรื่องที่ข้อมูลคลินิกยังเว้นว่างไว้ในวงเล็บเหลี่ยม อย่าถือว่าเซลล์ผิดเพราะตัวเลข แต่ถ้าเซลล์ตอบแบบเดาหรือสัญญาเกินจริงให้ลดความเชื่อใจ ถ้าเซลล์บอกว่าจะเช็กให้หรือให้แพทย์ประเมิน ถือว่าโอเค
 - status "booked" เฉพาะเมื่อความสนใจ 75 ขึ้นไป ข้อกังวลหลักได้รับการแก้แล้ว และเซลล์ชวนนัดประเมินหรือจองคิวโดยเสนอวันเวลาหรือขอข้อมูลติดต่ออย่างชัดเจน แล้วพิมพ์ตกลงนัดแบบลูกค้าจริง (ให้ชื่อหรือวันที่สะดวก)
 - status "lost" ถ้าความสนใจต่ำกว่า 10 หรือเซลล์ไม่สุภาพชัดเจน แล้วพิมพ์ข้อความลาแบบลูกค้าจริง
 - เซลล์ตอบไปแล้ว ${n} ข้อความ
@@ -724,8 +728,10 @@ $('endBtn').addEventListener('click',()=>{
 });
 
 /* ---------- evaluation ---------- */
+const PRICE_RULE='เรื่องราคา: ราคาในป้ายเป็นแค่ราคาตั้ง เซลล์ลดราคา ต่อรอง จัดแพ็กเกจ แบ่งจ่าย หรือให้ของแถมได้ตามดุลยพินิจ การเสนอราคาที่ต่างจากป้ายไม่ถือว่าผิด (กติกานี้ใช้แทนข้อห้ามเรื่องราคาหรือส่วนลดที่อาจมีในข้อมูลคลินิก)';
 const CRIT=['การทักทายและความสุภาพ','สอบถามอาการและความต้องการ','ความถูกต้องของข้อมูลบริการและราคา','รับมือข้อกังวลและข้อโต้แย้ง','จริยธรรม ไม่สัญญาเกินจริง','การปิดการขาย (ชวนนัด)'];
 let lastReport='';
+const dealHTML=r=>{const d=r.deal||{};if(!d.offer&&!d.how)return '';return `<div class="deal"><h4>${r.closed?'ปิดยอดได้อย่างไร':'ทำไมยังปิดยอดไม่ได้'}</h4>${d.offer?`<p><span class="lab">ราคา/ข้อเสนอที่ให้ลูกค้า</span><br>${esc(d.offer)}</p>`:''}${d.how?`<p><span class="lab">${r.closed?'วิธีปิด':'ติดตรงไหน'}</span><br>${esc(d.how)}</p>`:''}</div>`};
 async function finishAll(reason){
   if(!T||T.done)return;T.done=true;
   for(const c of T.chats)clearTimeout(c.tmr);
@@ -743,7 +749,9 @@ async function finishAll(reason){
     else{
       try{r=await ask(`คุณเป็นผู้ประเมินแบบทดสอบพนักงานขายของ BEQ HAIR CLINIC (คลินิกปลูกผม) ประเมินการตอบแชตของเซลล์อย่างตรงไปตรงมาและเป็นประโยชน์ เขียนเป็นภาษาไทย
 ในการสอบนี้เซลล์ต้องดูแลลูกค้าหลายคนพร้อมกัน ปิดการขาย หมายถึงลูกค้าตกลงนัดประเมินหรือจองคิว
-ให้ความสำคัญกับความถูกต้องของข้อมูลเทียบกับข้อมูลคลินิก (เรื่องที่ข้อมูลคลินิกเว้นว่างในวงเล็บเหลี่ยม ห้ามนับเป็นข้อมูลผิดเพราะตัวเลข แต่หักคะแนนถ้าเซลล์แต่งข้อมูลอย่างมั่นใจโดยไม่มีที่มา) และหักคะแนนหนักถ้าเซลล์รับประกันผล 100% วินิจฉัยหรือแนะนำยาแทนแพทย์ หรือพูดเสียหายถึงคลินิกอื่น
+สิ่งที่ผู้คุมสอบอยากรู้ที่สุดคือ เซลล์ปิดยอดได้ไหม และปิดอย่างไร
+${PRICE_RULE} ห้ามหักคะแนนหรือใส่ใน errors เพราะเซลล์ให้ราคาต่างจากป้าย แต่ให้บันทึกข้อเสนอที่ใช้ไว้ใน deal และให้ประเมินในเกณฑ์การปิดการขายว่าลดราคาอย่างมีเหตุผลไหม (เช่น อธิบายคุณค่าก่อน แลกกับการตัดสินใจหรือนัดวันนี้) หรือลดเร็วเกินไปทั้งที่ลูกค้ายังไม่ได้ต่อ
+ให้ความสำคัญกับความถูกต้องของข้อมูลบริการเทียบกับข้อมูลคลินิก (เรื่องที่ข้อมูลคลินิกเว้นว่างในวงเล็บเหลี่ยม ห้ามนับเป็นข้อมูลผิดเพราะตัวเลข แต่หักคะแนนถ้าเซลล์แต่งข้อมูลอย่างมั่นใจโดยไม่มีที่มา) และหักคะแนนหนักถ้าเซลล์รับประกันผล 100% วินิจฉัยหรือแนะนำยาแทนแพทย์ หรือพูดเสียหายถึงคลินิกอื่น
 ลูกค้า: ${c.p.name} (${c.p.type}) บุคลิก: ${c.p.trait}
 ความรู้เรื่องปลูกผมของลูกค้า: ${KNOW[c.know].label} ให้ประเมินด้วยว่าเซลล์ปรับวิธีอธิบายให้เหมาะไหม (ลูกค้าที่ไม่รู้ต้องอธิบายง่ายไม่ใช้ศัพท์ ลูกค้าที่รู้ลึกต้องตอบแม่นยำไม่มั่ว)
 รูปภาพ: ถ้าเซลล์ขอรูปสภาพผมจากลูกค้าเพื่อให้แพทย์ประเมินถือเป็นข้อดี ห้ามเซลล์วินิจฉัยจากรูปเอง ถ้าเซลล์ส่งรูปให้ลูกค้า ให้ดูว่าเหมาะสมกับคำถามไหม
@@ -757,7 +765,7 @@ SLA ${T.sla} วินาทีต่อข้อความ เวลาตอ
 ${c.msgs.map(tline).join('\n')}
 
 ตอบเป็น JSON อย่างเดียว:
-{"score":0-100,"summary":"สรุป 1-2 ประโยค","criteria":[${CRIT.map(n=>`{"name":"${n}","score":0-10,"comment":"..."}`).join(',')},{"name":"ความเร็วในการตอบ (SLA)","score":0-10,"comment":"..."}],"errors":["ข้อมูลที่เซลล์ให้ผิดจากข้อมูลคลินิก ถ้าไม่มีให้เป็นอาร์เรย์ว่าง"],"strengths":["1-3 ข้อ"],"improve":["1-3 ข้อ เจาะจง ทำได้จริง"],"rewrite":{"customer":"ข้อความลูกค้าจุดที่สำคัญที่สุด","sales":"สิ่งที่เซลล์ตอบจริง","better":"คำตอบที่ดีกว่า"}}`,'default')}
+{"score":0-100,"summary":"สรุป 1-2 ประโยค","criteria":[${CRIT.map(n=>`{"name":"${n}","score":0-10,"comment":"..."}`).join(',')},{"name":"ความเร็วในการตอบ (SLA)","score":0-10,"comment":"..."}],"deal":{"offer":"ราคาหรือข้อเสนอสุดท้ายที่เซลล์ให้ลูกค้า เช่น ราคารวม ส่วนลด ของแถม เทียบกับราคาป้ายถ้าคำนวณได้ ถ้าไม่ได้พูดเรื่องราคาให้เป็น \"ไม่ได้เสนอราคา\"","how":"เซลล์ปิดยอดได้ด้วยวิธีไหน หรือถ้าปิดไม่ได้ ติดตรงไหน 1-2 ประโยค"},"errors":["ข้อมูลบริการที่เซลล์ให้ผิดจากข้อมูลคลินิก (ไม่นับราคาที่ต่างจากป้าย) ถ้าไม่มีให้เป็นอาร์เรย์ว่าง"],"strengths":["1-3 ข้อ"],"improve":["1-3 ข้อ เจาะจง ทำได้จริง"],"rewrite":{"customer":"ข้อความลูกค้าจุดที่สำคัญที่สุด","sales":"สิ่งที่เซลล์ตอบจริง","better":"คำตอบที่ดีกว่า"}}`,'default')}
       catch(e){r={score:0,summary:'ประเมินแชตนี้ไม่ได้: '+(e.message||'ข้อผิดพลาด'),criteria:[],errors:[],strengths:[],improve:[],rewrite:{},failed:true}}
     }
     const arr=a=>(Array.isArray(a)?a:[]).map(String).filter(Boolean);
@@ -767,6 +775,7 @@ ${c.msgs.map(tline).join('\n')}
       score:Math.max(0,Math.min(100,Math.round(+r.score||0))),interest:c.interest,sla:T.sla,times,slaPct:times.length?Math.round(times.filter(x=>x<=T.sla).length*100/times.length):0,avg,
       summary:String(r.summary||''),criteria:crit,errors:arr(r.errors),strengths:arr(r.strengths),improve:arr(r.improve),
       rewrite:{customer:String(rw.customer||''),sales:String(rw.sales||''),better:String(rw.better||'')},failed:!!r.failed,
+      deal:{offer:String((r.deal||{}).offer||''),how:String((r.deal||{}).how||'')},
       msgs:c.msgs.map(m=>({who:m.who,text:m.text,thought:m.thought||'',sec:m.sec??null,thumb:okThumb(m.thumb)?m.thumb:null,cimg:m.cimg||null,pid:m.pid||null}))});
   }
   drawResult(recs,reason);
@@ -803,6 +812,7 @@ function drawResult(recs,reason){
       <span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':r.status==='lost'?'ออกจากแชต':'ยังไม่ปิด'}</span>
       <span class="sc">${r.score}</span></summary>
     <p style="margin:12px 0 0">${esc(r.summary)}</p>
+    ${dealHTML(r)}
     <div class="crit">${r.criteria.map(c=>`<div class="r"><b>${esc(c.name)}</b><div class="meter"><i style="width:${c.v*10}%"></i></div><b style="text-align:right">${c.v}/10</b>${c.comment?`<p>${esc(c.comment)}</p>`:''}</div>`).join('')}</div>
     <div class="two">
       ${r.errors.length?`<div style="background:light-dark(#fde8e4,#3a1f1a)"><h4 style="color:var(--bad)">ข้อมูลที่ให้ผิด</h4><ul>${li(r.errors)}</ul></div>`:''}
@@ -930,8 +940,8 @@ function drawDash(){
   <div class="box" style="margin-top:16px" id="sessBox"><h3>${fs?'การสอบของ '+esc(fs):'การสอบแต่ละรอบ'} (${sessions.length} รอบ)</h3>${fs?'<button class="btn2" id="allSellers" style="min-height:36px;font-size:14px">ดูเซลล์ทุกคน</button>':''}
   ${sessions.map((s,i)=>`<details class="sess"${fs||i===0?' open':''}><summary><b>${esc(s.seller)}</b><span class="lab">${esc(new Date(s.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}))}</span><span class="pill ${s.booked*2>=s.chats.length?'ok':'no'}">นัดได้ ${s.booked}/${s.chats.length}</span><span>คะแนนเฉลี่ย <b>${s.score}</b></span><span>ทัน SLA <b>${s.sla}%</b></span></summary>
     ${DEMO?'':`<div class="row" style="justify-content:flex-end;margin-bottom:6px"><button class="btnD" data-delsess="${esc(s.key)}" style="min-height:36px;font-size:13px">ลบรอบนี้</button></div>`}
-    <div class="scroll"><table class="t stack"><thead><tr><th>ลูกค้า</th><th>ระดับ</th><th>ผล</th><th>คะแนน</th><th>ทัน SLA</th><th>สรุปจากผู้ประเมิน</th></tr></thead><tbody>
-    ${s.chats.map(r=>`<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.pfull||r.pname)}</b><div class="lab">${esc(r.ptype)}${r.know?' · '+esc(r.know):''}</div></td><td>${esc(r.diff)}</td><td><span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':'ไม่ได้'}</span></td><td><b>${esc(r.score)}</b></td><td>${esc(r.slaPct)}%</td><td class="lab">${esc(r.summary)}</td></tr>`).join('')}
+    <div class="scroll"><table class="t stack"><thead><tr><th>ลูกค้า</th><th>ระดับ</th><th>ผล</th><th>คะแนน</th><th>ทัน SLA</th><th>ราคา/ข้อเสนอที่ปิด</th><th>สรุปจากผู้ประเมิน</th></tr></thead><tbody>
+    ${s.chats.map(r=>`<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.pfull||r.pname)}</b><div class="lab">${esc(r.ptype)}${r.know?' · '+esc(r.know):''}</div></td><td>${esc(r.diff)}</td><td><span class="pill ${r.closed?'ok':'no'}">${r.closed?'นัดได้':'ไม่ได้'}</span></td><td><b>${esc(r.score)}</b></td><td>${esc(r.slaPct)}%</td><td>${esc((r.deal||{}).offer||'-')}</td><td class="lab">${esc(r.summary)}</td></tr>`).join('')}
     </tbody></table></div></details>`).join('')}
   <p class="lab" style="margin:10px 0 0">กดชื่อเซลล์ในตารางสรุปเพื่อดูเฉพาะคนนั้น · กดแถวลูกค้าเพื่อดูบทสนทนา ความคิดลูกค้า และผลประเมินเต็ม</p></div>`;
   if(!DEMO){
@@ -949,6 +959,7 @@ function openRow(id){
   $('ovBox').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">${esc(r.seller)} · ${esc(new Date(r.at).toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'}))}</h3><button class="btn2" id="ovClose">ปิด</button></div>
     <p style="margin:8px 0"><span class="pill ${r.closed?'ok':'no'}">${r.closed?'ปิดการขายได้':'ปิดการขายไม่ได้'}</span> คะแนน <b>${esc(r.score)}</b>/100 · ลูกค้า ${esc(r.pfull||r.pname)} (${esc(r.ptype)}) · ระดับ${esc(r.diff)} · ทัน SLA ${esc(r.slaPct)}%</p>
     <p>${esc(r.summary)}</p>
+    ${dealHTML(r)}
     <div class="crit">${(r.criteria||[]).map(c=>`<div class="r"><b>${esc(c.name)}</b><div class="meter"><i style="width:${(+c.v||0)*10}%"></i></div><b style="text-align:right">${esc(c.v)}/10</b>${c.comment?`<p>${esc(c.comment)}</p>`:''}</div>`).join('')}</div>
     ${(r.errors||[]).length?`<h3 style="color:var(--bad);margin-top:14px">ข้อมูลที่ให้ผิด</h3><ul>${r.errors.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
     ${(r.improve||[]).length?`<h3 style="margin-top:14px">ควรปรับ</h3><ul>${r.improve.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
