@@ -71,6 +71,11 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .m img.pic{cursor:zoom-in}.savebtn{display:inline-block;margin:0 0 6px;padding:4px 10px;min-height:30px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
 #imgv{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}#imgv[hidden]{display:none!important}#imgv img{max-width:100%;max-height:78vh;border-radius:10px;background:#fff}
 .m small b.seen{font-weight:700;color:#fff}
+#draw{position:fixed;inset:0;z-index:1001;background:rgba(0,0,0,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px}#draw[hidden]{display:none!important}
+.dtools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin-bottom:8px}.dc{width:30px;height:30px;min-height:30px;border-radius:50%;border:2px solid #555;padding:0;cursor:pointer}.dc.on{border:3px solid #fff;outline:2px solid #0b6b52}
+.ds{min-height:32px;padding:4px 10px;border-radius:999px;border:1px solid #666;background:#222;color:#fff;font:inherit;font-size:13px;cursor:pointer}.ds.on{background:#fff;color:#111}
+.dwrap{max-width:100%;max-height:68vh;display:flex;justify-content:center}#dCv{max-width:100%;max-height:68vh;touch-action:none;border-radius:8px;background:#fff;cursor:crosshair}
+.dtext{margin-top:8px;width:min(420px,100%)}.dtext input{width:100%}
 .upl{width:76px;height:76px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--mute);font-size:12px;text-align:center;line-height:1.3}
 @media(max-width:600px){.phcat{grid-template-columns:minmax(0,1fr)}}
 .cfg .nums{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 12px}.cfg .nums input{width:140px;display:block;margin-top:4px}
@@ -312,7 +317,15 @@ table.t tbody tr.click{cursor:pointer}table.t tbody tr.click:hover{background:va
 }
 </style>
 
-<div id="imgv" role="dialog" aria-modal="true" aria-label="ดูรูป" hidden><img id="imgvImg" alt="รูปที่ลูกค้าส่งมา"><div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button class="btn" id="imgvSave">⤓ บันทึกรูป</button><button class="btn2" id="imgvClose">ปิด</button></div><p class="lab" style="color:#ddd;text-align:center;margin:8px 0 0">บนมือถือกดค้างที่รูปเพื่อบันทึกลงเครื่องได้ด้วย</p></div>
+<div id="draw" role="dialog" aria-modal="true" aria-label="เขียนบนรูป" hidden>
+<div class="dtools"><span class="lab" style="color:#eee">สี</span><button class="dc on" data-col="#ef4444" style="background:#ef4444" aria-label="สีแดง"></button><button class="dc" data-col="#facc15" style="background:#facc15" aria-label="สีเหลือง"></button><button class="dc" data-col="#22c55e" style="background:#22c55e" aria-label="สีเขียว"></button><button class="dc" data-col="#ffffff" style="background:#fff" aria-label="สีขาว"></button>
+<span class="lab" style="color:#eee;margin-left:6px">ขนาด</span><button class="ds" data-w="4">เล็ก</button><button class="ds on" data-w="8">กลาง</button><button class="ds" data-w="14">ใหญ่</button>
+<button class="ds" id="dText">ข้อความ</button><button class="ds" id="dUndo">↶ ย้อน</button><button class="ds" id="dClear">ล้าง</button></div>
+<div class="dwrap"><canvas id="dCv"></canvas></div>
+<div class="dtext" id="dTextBox" hidden><input id="dTextIn" placeholder="พิมพ์ข้อความ แล้วแตะบนรูปตรงที่จะวาง" maxlength="60"></div>
+<div class="row" style="justify-content:center;gap:10px;margin-top:10px"><button class="btn" id="dSend">ส่งให้ลูกค้า</button><button class="btn2" id="dCancel">ยกเลิก</button></div>
+<p class="lab" id="dHint" style="color:#ddd;text-align:center;margin:6px 0 0">ลากนิ้วหรือเมาส์บนรูปเพื่อวง ชี้ หรือวาดแนวไรผม</p></div>
+<div id="imgv" role="dialog" aria-modal="true" aria-label="ดูรูป" hidden><img id="imgvImg" alt="รูปที่ลูกค้าส่งมา"><div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button class="btn" id="imgvSave">⤓ บันทึกรูป</button><button class="btn2" id="imgvDraw">✏️ เขียนบนรูป</button><button class="btn2" id="imgvClose">ปิด</button></div><p class="lab" style="color:#ddd;text-align:center;margin:8px 0 0">บนมือถือกดค้างที่รูปเพื่อบันทึกลงเครื่องได้ด้วย</p></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -700,7 +713,7 @@ function drawMsgs(){
   let lastC=-1;c.msgs.forEach((m,k)=>{if(m.who==='c')lastC=k});
   c.msgs.forEach((m,k)=>{
     const tm=new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-    if(m.who==='c')html+=`<div class="m c">${cimgHTML(m,true)}${(m.pid||m.cimg)?`<button class="savebtn" data-saveimg="${k}">⤓ บันทึกรูป</button>`:''}${m.text?esc(m.text):''}<small>${tm}</small></div>`;
+    if(m.who==='c')html+=`<div class="m c">${cimgHTML(m,true)}${(m.pid||m.cimg)?`<button class="savebtn" data-saveimg="${k}">⤓ บันทึกรูป</button> <button class="savebtn" data-drawimg="${k}">✏️ เขียนบนรูป</button>`:''}${m.text?esc(m.text):''}<small>${tm}</small></div>`;
     else{const late=m.sec!=null&&m.sec>lim,seen=(c.seenAt&&c.seenAt>=m.at)||k<lastC||c.status!=='ongoing';html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}${seen?' · <b class="seen">อ่านแล้ว ✓✓</b>':' · ส่งแล้ว ✓'}</small></div>`}
   });
   if(c.status==='booked')html+=`<div class="sys">ลูกค้าตกลงนัดหมายแล้ว</div>`;
@@ -727,14 +740,60 @@ async function saveImg(src,name){
   }catch(err){toast('บันทึกไม่สำเร็จ ลองกดค้างที่รูปแล้วเลือกบันทึก')}
 }
 $('msgs').addEventListener('click',e=>{
+  const db=e.target.closest('[data-drawimg]');
+  if(db&&cur){const m=cur.msgs[+db.dataset.drawimg];if(m)openDraw(m.pid?'/api/photos?id='+encodeURIComponent(m.pid):hairSVG(m.cimg));return}
   const sb=e.target.closest('[data-saveimg]');
   if(sb&&cur){const m=cur.msgs[+sb.dataset.saveimg];if(!m)return;const src=m.pid?'/api/photos?id='+encodeURIComponent(m.pid):hairSVG(m.cimg);saveImg(src,'รูปลูกค้า '+cur.p.full);return}
   const im=e.target.closest('img.pic');if(im)openImg(im.getAttribute('src'),cur?'รูปลูกค้า '+cur.p.full:'');
 });
 $('imgvSave').addEventListener('click',()=>saveImg($('imgvImg').getAttribute('src'),imgvName));
 $('imgvClose').addEventListener('click',closeImg);
+/* draw on a customer photo and send it back */
+const D={cv:null,ctx:null,base:null,strokes:[],col:'#ef4444',w:8,text:false,chat:null};
+async function openDraw(src){
+  const c=cur;if(!c||c.status!=='ongoing'){toast('แชตนี้จบแล้ว ส่งรูปไม่ได้');return}
+  const im=new Image();im.src=src;try{await im.decode()}catch(e){toast('เปิดรูปไม่ได้');return}
+  const svg=src.startsWith('data:image/svg'),nw=svg?720:(im.naturalWidth||720),nh=svg?750:(im.naturalHeight||750);
+  const sc=Math.min(1,1024/Math.max(nw,nh));
+  const cv=$('dCv');cv.width=Math.round(nw*sc);cv.height=Math.round(nh*sc);
+  const fit=Math.min((window.innerWidth-24)/cv.width,(window.innerHeight*0.6)/cv.height);
+  cv.style.width=Math.round(cv.width*fit)+'px';cv.style.height=Math.round(cv.height*fit)+'px';
+  Object.assign(D,{cv,ctx:cv.getContext('2d'),base:im,strokes:[],chat:c,text:false});
+  $('dText').classList.remove('on');$('dTextBox').hidden=true;
+  redraw();closeImg();$('draw').hidden=false;
+}
+function redraw(){const {ctx,cv}=D;ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(D.base,0,0,cv.width,cv.height);
+  const k=cv.width/600;
+  for(const s of D.strokes){
+    if(s.t){ctx.font=`bold ${Math.round(s.w*3.2*k+14*k)}px Prompt,sans-serif`;ctx.lineWidth=Math.max(3,4*k);ctx.strokeStyle='rgba(0,0,0,.65)';ctx.strokeText(s.t,s.x,s.y);ctx.fillStyle=s.col;ctx.fillText(s.t,s.x,s.y);continue}
+    ctx.strokeStyle=s.col;ctx.lineWidth=s.w*k;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();
+    s.p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));if(s.p.length===1)ctx.lineTo(s.p[0][0]+0.1,s.p[0][1]);ctx.stroke()}
+}
+function dpos(e){const r=D.cv.getBoundingClientRect();return [(e.clientX-r.left)*D.cv.width/r.width,(e.clientY-r.top)*D.cv.height/r.height]}
+let drawing=null;
+$('dCv').addEventListener('pointerdown',e=>{e.preventDefault();const p=dpos(e);
+  if(D.text){const t=$('dTextIn').value.trim();if(!t){$('dTextIn').focus();return}D.strokes.push({t,x:p[0],y:p[1],col:D.col,w:D.w});$('dTextIn').value='';redraw();return}
+  drawing={col:D.col,w:D.w,p:[p]};D.strokes.push(drawing);D.cv.setPointerCapture(e.pointerId);redraw()});
+$('dCv').addEventListener('pointermove',e=>{if(!drawing)return;e.preventDefault();drawing.p.push(dpos(e));redraw()});
+['pointerup','pointercancel'].forEach(ev=>$('dCv').addEventListener(ev,()=>{drawing=null}));
+document.querySelectorAll('#draw .dc').forEach(b=>b.addEventListener('click',()=>{D.col=b.dataset.col;document.querySelectorAll('#draw .dc').forEach(x=>x.classList.toggle('on',x===b))}));
+document.querySelectorAll('#draw .ds[data-w]').forEach(b=>b.addEventListener('click',()=>{D.w=+b.dataset.w;document.querySelectorAll('#draw .ds[data-w]').forEach(x=>x.classList.toggle('on',x===b))}));
+$('dText').addEventListener('click',()=>{D.text=!D.text;$('dText').classList.toggle('on',D.text);$('dTextBox').hidden=!D.text;$('dHint').textContent=D.text?'พิมพ์ข้อความ แล้วแตะบนรูปตรงที่จะวาง':'ลากนิ้วหรือเมาส์บนรูปเพื่อวง ชี้ หรือวาดแนวไรผม';if(D.text)$('dTextIn').focus()});
+$('dUndo').addEventListener('click',()=>{D.strokes.pop();redraw()});
+$('dClear').addEventListener('click',()=>{D.strokes=[];redraw()});
+$('dCancel').addEventListener('click',()=>{$('draw').hidden=true});
+$('dSend').addEventListener('click',()=>{
+  if(!D.strokes.length){toast('ยังไม่ได้เขียนอะไรบนรูป');return}
+  const c=D.chat;if(!c||!T||T.done||c.status!=='ongoing'){toast('แชตนี้จบแล้ว ส่งรูปไม่ได้');$('draw').hidden=true;return}
+  const img=D.cv.toDataURL('image/jpeg',0.82);
+  const s=Math.min(1,360/Math.max(D.cv.width,D.cv.height)),tc=document.createElement('canvas');tc.width=Math.round(D.cv.width*s);tc.height=Math.round(D.cv.height*s);tc.getContext('2d').drawImage(D.cv,0,0,tc.width,tc.height);
+  const thumb=tc.toDataURL('image/jpeg',0.6);
+  $('draw').hidden=true;if(cur!==c)openChat(c);
+  send({img,thumb});
+});
+$('imgvDraw').addEventListener('click',()=>openDraw($('imgvImg').getAttribute('src')));
 $('imgv').addEventListener('click',e=>{if(e.target.id==='imgv')closeImg()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('imgv').hidden)closeImg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('draw').hidden)$('draw').hidden=true;else if(!$('imgv').hidden)closeImg()}});
 
 function send(extra){
   const c=cur;if(!c||!T||T.done||c.status!=='ongoing')return;
