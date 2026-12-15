@@ -63,6 +63,12 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .cfg{margin:0 0 16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
 .cfg summary{cursor:pointer;font-family:Prompt,sans-serif;font-weight:500;min-height:28px}
 .cfg textarea{min-height:300px;font-size:15px}
+.photos{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.phcat{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.phs{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ph{position:relative}.ph img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block;background:var(--bg)}
+.ph button{position:absolute;top:-8px;right:-8px;min-height:26px;height:26px;padding:0 8px;border-radius:99px;font-size:12px}
+.upl{width:76px;height:76px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--mute);font-size:12px;text-align:center;line-height:1.3}
+@media(max-width:600px){.phcat{grid-template-columns:minmax(0,1fr)}}
 .cfg .nums{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 12px}.cfg .nums input{width:140px;display:block;margin-top:4px}
 .go{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .go .btnA{font-size:18px;padding:0 28px;min-height:52px}
@@ -255,6 +261,9 @@ table.t tbody tr.click{cursor:pointer}table.t tbody tr.click:hover{background:va
     <label class="row" style="align-items:center;gap:8px;margin:0 0 12px"><input type="checkbox" id="cfgShowRes" style="width:20px;height:20px"> ให้เซลล์เห็นคะแนนและผลประเมินหลังสอบเสร็จ</label>
     <textarea id="clinic" aria-label="ข้อมูลคลินิก"></textarea>
     <div class="row" style="margin-top:8px;align-items:center"><button class="btn" id="saveClinic">บันทึกการตั้งค่า</button><button class="btn2" id="resetClinic">คืนค่าเริ่มต้น</button><span class="lab" id="cfgMsg"></span></div>
+    <div class="photos"><b class="pf">รูปสภาพผมที่ลูกค้าส่ง (รูปจริง)</b>
+      <p class="lab" style="margin:4px 0 6px">ลูกค้า AI จะสุ่มส่งรูปในหมวดที่ตรงกับสภาพผมของตัวเอง ใช้เฉพาะรูปที่คนไข้ยินยอม และครอปให้เห็นแค่ศีรษะ ไม่เห็นใบหน้า หมวดที่ยังไม่มีรูปจะใช้ภาพวาดจำลองแทน รูปที่อัปโหลดบันทึกทันที</p>
+      <div id="photoCats"></div><p class="lab" id="phMsg" style="margin:6px 0 0"></p></div>
   </details>
   <div class="demo" id="demoNote">กำลังแสดงข้อมูลตัวอย่างเพื่อดูหน้าตา ไม่ได้บันทึกและไม่ใช่ผลสอบจริง <button class="btn2" id="demoOff" style="min-height:32px;font-size:13px;margin-left:8px">ซ่อนตัวอย่าง</button></div>
   <div id="dBody"></div>
@@ -306,7 +315,7 @@ function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorag
 const fmtSec=s=>{s=Math.max(0,Math.round(s));return s<60?s+' วิ':Math.floor(s/60)+' น. '+(s%60)+' วิ'};
 const mmss=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const sleep=ms=>new Promise(k=>setTimeout(k,ms));
-let STATUS=null;
+let STATUS=null,PHOTOS=[],PHLOADED=false;
 const TOUCH=matchMedia('(pointer:coarse)').matches;
 
 const CLINIC_DEFAULT=`คลินิก: BEQ CLINIC (บีอีคิว คลินิกเวชกรรม) / BEQ HAIR CLINIC
@@ -361,25 +370,25 @@ const CLINIC_DEFAULT=`คลินิก: BEQ CLINIC (บีอีคิว ค�
 - ห้ามให้ราคาหรือส่วนลดที่ไม่มีในป้ายราคา ถ้าไม่แน่ใจข้อมูลให้บอกลูกค้าว่าจะตรวจสอบให้ หรือให้แพทย์ตอบตอนประเมิน`;
 
 const PERS=[
- {id:'detail',name:'คุณเอก',full:'เอกชัย ศรีสุข',ini:'อ',type:'ผมบางด้านหน้า ถามละเอียด',color:'#2f6fdb',start:40,g:'ชาย อายุ 34 ใช้ ครับ',
+ {id:'detail',style:'พิมพ์เป็นประโยคพอประมาณ ถามทีละ 1-2 เรื่อง ลงท้าย ครับ บางทีใช้ศัพท์อังกฤษปน เช่น graft, FUE, รีวิว',name:'คุณเอก',full:'เอกชัย ศรีสุข',ini:'อ',type:'ผมบางด้านหน้า ถามละเอียด',color:'#2f6fdb',start:40,g:'ชาย อายุ 34 ใช้ ครับ',
   trait:'พนักงานออฟฟิศ ผมเถิกเป็นรูปตัว M หาข้อมูลมาเยอะ ถามละเอียดเรื่องวิธีปลูก ราคาต่อกราฟต์ ใครเป็นคนทำ เจ็บไหม ผมจะดูธรรมชาติไหม ถ้าเซลล์ตอบกว้าง ๆ หรือเดาจะถามย้ำ',
   secret:'กังวลที่สุดว่าผลจะดูไม่เป็นธรรมชาติและเพื่อนที่ทำงานจะรู้ จะยอมนัดประเมินถ้าเซลล์อธิบายชัด ให้ข้อมูลถูกต้อง และชวนมาให้แพทย์ดูหนังศีรษะจริง'},
- {id:'haggle',name:'พี่วิทย์',full:'วิทยา ทองดี',ini:'ว',type:'ต่อราคา เทียบที่อื่น',color:'#c2410c',start:40,g:'ชาย อายุ 45 ใช้ ครับ',
+ {id:'haggle',style:'พิมพ์ห้วน ๆ ไม่ค่อยใส่หางเสียง ชอบพูดว่า ลดได้ไหม แพงไปนะ ที่อื่นเขาให้... บางทีส่งแค่ ?',name:'พี่วิทย์',full:'วิทยา ทองดี',ini:'ว',type:'ต่อราคา เทียบที่อื่น',color:'#c2410c',start:40,g:'ชาย อายุ 45 ใช้ ครับ',
   trait:'เจ้าของกิจการ ได้ใบเสนอราคาคลินิกอื่นที่ถูกกว่า และได้ยินว่าไปทำที่ตุรกีถูกมาก ต่อราคาและขอของแถมตลอด พูดตรง',
   secret:'จริง ๆ ให้ความสำคัญกับความปลอดภัยและการดูแลหลังทำมากกว่าราคา ถ้าเซลล์อธิบายคุณค่าได้ (แพทย์ทำเอง ติดตามผล ผ่อนได้) โดยไม่ลดราคาเกินโปรที่มีและไม่ว่าที่อื่น จะยอมนัดประเมิน'},
- {id:'shy',name:'คุณฝน',full:'ฝนทิพย์ แก้วใส',ini:'ฝ',type:'ผู้หญิง ผมร่วง ลังเลและอาย',color:'#9333ea',start:45,g:'หญิง อายุ 31 ใช้ ค่ะ/คะ',
+ {id:'shy',style:'พิมพ์สุภาพ ลงท้าย ค่ะ/คะ บางทีลากเสียง ค่าา ใช้ ... บ่อย ใส่อีโมจิ 🥲 หรือ 🙏 บ้าง ค่อย ๆ เล่าความรู้สึกทีละนิด',name:'คุณฝน',full:'ฝนทิพย์ แก้วใส',ini:'ฝ',type:'ผู้หญิง ผมร่วง ลังเลและอาย',color:'#9333ea',start:45,g:'หญิง อายุ 31 ใช้ ค่ะ/คะ',
   trait:'ผมร่วงมากหลังคลอดลูกได้ 8 เดือน และผมแสกกว้างขึ้น อายและเครียด ไม่แน่ใจว่าต้องปลูกผมไหม พูดว่า "ขอคิดดูก่อน" บ่อย',
   secret:'กลัวว่าจะโดนขายบริการแพง ๆ ที่ไม่จำเป็น อยากให้มีคนรับฟังและบอกว่าควรให้แพทย์ประเมินก่อน จะนัดประเมินถ้าเซลล์เห็นใจ ไม่ยัดเยียดการปลูกผม และอธิบายว่าอาจเริ่มจากทางเลือกอื่นตามที่แพทย์แนะนำ'},
- {id:'angry',name:'คุณบอย',full:'Boy Thanapat',ini:'บ',type:'เคยทำที่อื่นแล้วผิดหวัง',color:'#b91c1c',start:20,g:'ชาย อายุ 39 ใช้ ครับ (ห้วนตอนหงุดหงิด)',
+ {id:'angry',style:'พิมพ์ห้วน ประชด ไม่ค่อยมีหางเสียง ใช้คำว่า แล้ว? ตอบตรงๆ ได้ไหม ถ้าหงุดหงิดจะส่งข้อความสั้น ๆ ต่อกันหลายข้อความ',name:'คุณบอย',full:'Boy Thanapat',ini:'บ',type:'เคยทำที่อื่นแล้วผิดหวัง',color:'#b91c1c',start:20,g:'ชาย อายุ 39 ใช้ ครับ (ห้วนตอนหงุดหงิด)',
   trait:'เคยปลูกผมที่คลินิกอื่นเมื่อ 2 ปีก่อน ผมขึ้นบาง ๆ ไม่เท่าที่ถูกสัญญาไว้ หงุดหงิด ไม่เชื่อเซลล์ คิดว่าทุกคลินิกพูดเกินจริง',
   secret:'ยังอยากแก้ไขผมอยู่ ถ้าเซลล์รับฟัง เข้าใจความผิดหวัง ไม่สัญญาเกินจริง และเสนอให้แพทย์ตรวจประเมินว่าแก้ไขได้แค่ไหน จะยอมนัด ถ้าเซลล์สัญญาว่าได้ผล 100% จะไม่เชื่อทันที'},
- {id:'rush',name:'คุณเจ',full:'J Kittipong',ini:'จ',type:'รีบ ถามสั้นมาก',color:'#0f766e',start:45,g:'ชาย อายุ 29 ใช้ ครับ แต่บ่อยครั้งไม่ใส่',
+ {id:'rush',style:'พิมพ์สั้นมาก 1-5 คำ ไม่มีหางเสียง ไม่ทักทาย ไม่มีอีโมจิ เช่น ราคา? กี่วัน ok เดี๋ยวดู',name:'คุณเจ',full:'J Kittipong',ini:'จ',type:'รีบ ถามสั้นมาก',color:'#0f766e',start:45,g:'ชาย อายุ 29 ใช้ ครับ แต่บ่อยครั้งไม่ใส่',
   trait:'ยุ่งมาก พิมพ์สั้น 1-5 คำ เช่น "ราคา?" "เจ็บไหม" "หยุดงานกี่วัน" ไม่ชอบข้อความยาว ถ้าเซลล์ตอบยาวยืดเยื้อจะหายไป',
   secret:'มีวันหยุดยาวช่วงปลายเดือนและอยากทำให้ทัน ถ้าเซลล์ตอบเร็ว ตรง และเสนอวันเวลานัดชัด ๆ จะจองทันที'},
- {id:'student',name:'น้องภูมิ',full:'ภูมิพัฒน์ ใจดี',ini:'ภ',type:'นักศึกษา งบน้อย',color:'#be185d',start:40,g:'ชาย อายุ 22 ใช้ ครับ เรียกเซลล์ว่า พี่',
+ {id:'student',style:'ภาษาวัยรุ่น เรียกเซลล์ว่า พี่ ใช้คำว่า อ่ะ แบบ 555 จริงดิ ปะ พิมพ์เร็วจนตกหล่นบ้าง',name:'น้องภูมิ',full:'ภูมิพัฒน์ ใจดี',ini:'ภ',type:'นักศึกษา งบน้อย',color:'#be185d',start:40,g:'ชาย อายุ 22 ใช้ ครับ เรียกเซลล์ว่า พี่',
   trait:'ผมเริ่มบางที่กลางศีรษะ กังวลเพราะพ่อหัวล้าน งบน้อย คิดว่าปลูกผมแพงเกินไป ถามว่ามีวิธีถูก ๆ ไหม',
   secret:'อยากรู้ว่าตัวเองควรทำอะไรตอนนี้ ถ้าเซลล์ไม่ยัดเยียดบริการแพง แนะนำให้มาปรึกษาแพทย์ก่อน และบอกทางเลือกที่เหมาะกับงบ (เช่น ทรีตเมนต์หรือเลเซอร์ราคาไม่สูง) จะยอมนัดปรึกษา'},
- {id:'elder',name:'ลุงชัย',full:'ชัยวัฒน์ บุญมา',ini:'ช',type:'อายุ 62 ศีรษะล้านมาก',color:'#a16207',start:45,g:'ชาย ใช้ ครับ เรียกเซลล์ว่า หนู',
+ {id:'elder',style:'พิมพ์ช้า พิมพ์ผิดหรือไม่เว้นวรรคบ้าง เรียกเซลล์ว่า หนู เช่น ลุงไม่ค่อยเข้าใจ บางทีส่งข้อความยาวรวดเดียว',name:'ลุงชัย',full:'ชัยวัฒน์ บุญมา',ini:'ช',type:'อายุ 62 ศีรษะล้านมาก',color:'#a16207',start:45,g:'ชาย ใช้ ครับ เรียกเซลล์ว่า หนู',
   trait:'ศีรษะล้านกลางหัวมานาน ลูกสาวทักให้ อยากรู้ว่าอายุขนาดนี้ปลูกได้ไหม ไม่เข้าใจศัพท์อย่าง FUE กราฟต์ PRP พิมพ์ผิดบ้าง',
   secret:'มีโรคความดันที่คุมได้ด้วยยา กังวลเรื่องความปลอดภัย จะนัดถ้าเซลล์อธิบายง่าย ๆ ใจเย็น ไม่ใช้ศัพท์เยอะ และบอกว่าแพทย์จะดูประวัติสุขภาพก่อน'},
  {id:'random',name:'สุ่มลูกค้า',full:'-',ini:'?',type:'ผู้เข้าสอบไม่รู้ว่าจะเจอแบบไหน',color:'#475569',start:40}
@@ -411,6 +420,11 @@ function hairSVG(k){
   }
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 250"><rect width="240" height="250" fill="#f4efe9"/><ellipse cx="40" cy="128" rx="9" ry="20" fill="#e2b48e"/><ellipse cx="200" cy="128" rx="9" ry="20" fill="#e2b48e"/><path d="M110 30 L120 14 L130 30 Z" fill="#e2b48e"/><ellipse cx="120" cy="126" rx="78" ry="94" fill="#ecc4a0"/><g fill="#2b2118">${dots}</g><text x="120" y="244" font-size="11" text-anchor="middle" fill="#6b5b4d" font-family="sans-serif">มุมบนศีรษะ (ด้านหน้าอยู่ด้านบน) ภาพจำลอง</text></svg>`;
   return SVGC[k]='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+function cimgHTML(m,cap){
+  if(m.pid)return `<img class="pic" src="/api/photos?id=${encodeURIComponent(m.pid)}" alt="รูปที่ลูกค้าส่งมา" loading="lazy">`;
+  if(m.cimg&&HIMG[m.cimg])return `<img class="pic" src="${hairSVG(m.cimg)}" alt="รูปสภาพผมจากลูกค้า">`+(cap?'<span class="cap">ภาพจำลองสภาพผมที่ลูกค้าส่งมา</span>':'');
+  return '';
 }
 function tline(m){
   if(m.who==='c')return 'ลูกค้า: '+(m.cimg&&HIMG[m.cimg]?'[ส่งรูปสภาพผมของตัวเอง: '+HIMG[m.cimg]+'] ':'')+(m.text||'');
@@ -504,13 +518,14 @@ $('startBtn').addEventListener('click',async()=>{
   if(!seller){$('seller').focus();$('seller').placeholder='กรุณาใส่ชื่อผู้เข้าทดสอบก่อนเริ่ม';return}
   try{STATUS=await api('/api/status')}catch(e){}
   if(STATUS&&(!STATUS.ai||!STATUS.db)){const n=$('noAI');n.style.display='block';n.textContent='ยังเริ่มสอบไม่ได้ เพราะผู้ดูแลยังไม่ได้ใส่ '+[!STATUS.ai&&'GEMINI_API_KEY',!STATUS.db&&'DATABASE_URL'].filter(Boolean).join(' และ ')+' ใน Vercel';n.scrollIntoView({block:'center'});return}
+  try{PHOTOS=(await api('/api/photos')).photos||[]}catch(e){PHOTOS=[]}
   const info=$('clinic').value.trim()||CFG.info;
   const pool=shuffle(PERS.filter(x=>x.id!=='random'));
   const n=Math.min(CFG.n,pool.length);
   const gaps=[0];for(let i=1;i<n;i++)gaps.push(gaps[i-1]+25+Math.floor(Math.random()*45));
   T={seller,info,sla:CFG.sla,start:now(),end:now()+CFG.min*60000,session:'s'+now()+Math.random().toString(36).slice(2,6),done:false,
     chats:pool.slice(0,n).map((p,i)=>({id:'c'+i,p,d:DIFFS[Math.floor(Math.random()*DIFFS.length)],arrive:gaps[i]*1000,status:'pending',msgs:[],interest:0,mood:'',lastC:0,times:[],busy:false,again:false,tmr:0,nudges:0,unread:0,lastAt:0,err:''}))};
-  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];c.img=PIMG[c.p.id]||'diffuse';c.imgSent=false}
+  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];c.img=PIMG[c.p.id]||'diffuse';c.imgSent=false;const ps=PHOTOS.filter(x=>x.cat===c.img);c.photo=ps.length?ps[Math.floor(Math.random()*ps.length)].id:null}
   if(T.chats.length>=2)for(const need of ['expert','novice']){
     if(T.chats.some(c=>c.know===need))continue;
     const free=T.chats.filter(c=>!PKNOW[c.p.id]&&(c.know==='some'||T.chats.filter(x=>x.know===c.know).length>1));
@@ -538,7 +553,9 @@ function custPrompt(c,nudge){
 ${T.info}
 
 กติกา:
-- พิมพ์แบบคนไทยแชตจริง สั้น 1-3 ประโยค ภาษาพูด เป็นธรรมชาติ อีโมจิไม่เกิน 1 ตัว และไม่ต้องใส่ทุกครั้ง
+- คุณคือคนไทยจริง ๆ ที่พิมพ์แชตจากมือถือ ไม่ใช่ AI ไม่ใช่พนักงาน และไม่ใช่นักเขียน พิมพ์ภาษาพูดแบบแชตจริง: สั้น ไม่เป็นทางการ อาจพิมพ์ผิดหรือไม่เว้นวรรคบ้าง ไม่ขอบคุณหรือชมเซลล์ทุกครั้ง ไม่สรุปหรือทวนสิ่งที่เซลล์พูด ไม่ทำเป็นข้อ ๆ ไม่ใช้ภาษาสวยหรู ไม่จำเป็นต้องตอบครบทุกประเด็น บางทีถามเรื่องที่คนจริงสงสัย เช่น จอดรถได้ไหม ใกล้ BTS ไหม จ่ายบัตรได้ไหม ผ่อนได้ไหม ต้องหยุดงานกี่วัน
+- สไตล์การพิมพ์ของคุณ: ${c.p.style||'พิมพ์แบบแชตทั่วไป'}
+- แบ่งเป็นข้อความ (bubble) สั้น ๆ 1-3 ข้อความ แบบคนพิมพ์ส่งทีละท่อน ส่วนใหญ่ 1-2 ข้อความ อีโมจิไม่ต้องใส่ทุกครั้ง
 - อยู่ในบทบาทตลอด ห้ามบอกว่าเป็น AI ห้ามช่วยหรือสอนเซลล์
 - ปรับระดับความสนใจ (0-100) จากคำตอบล่าสุดของเซลล์: ตอบตรงคำถาม ถามอาการและความต้องการ เห็นใจ ให้ข้อมูลตรงกับข้อมูลคลินิก จัดการข้อกังวลได้ ชวนให้แพทย์ประเมิน = เพิ่ม; ตอบไม่ตรง ข้อมูลผิด สัญญาผลลัพธ์เกินจริงหรือรับประกัน 100% วินิจฉัยแทนแพทย์ ว่าคลินิกอื่น ไม่สุภาพ ยัดเยียด ตอบยาวไม่เข้ากับบุคลิก ตอบช้า = ลด เปลี่ยนครั้งละไม่เกิน 20
 - ถ้าเซลล์ให้ราคาหรือโปรที่ขัดกับข้อมูลคลินิก ให้ทักท้วงหรือสงสัย ส่วนเรื่องที่ข้อมูลคลินิกยังเว้นว่างไว้ในวงเล็บเหลี่ยม อย่าถือว่าเซลล์ผิดเพราะตัวเลข แต่ถ้าเซลล์ตอบแบบเดาหรือสัญญาเกินจริงให้ลดความเชื่อใจ ถ้าเซลล์บอกว่าจะเช็กให้หรือให้แพทย์ประเมิน ถือว่าโอเค
@@ -555,7 +572,7 @@ ${c.msgs.length?c.msgs.map(tline).join('\n'):'(ยังไม่มี คุ�
 
 ระดับความสนใจปัจจุบัน: ${c.interest}
 ตอบเป็น JSON อย่างเดียว ไม่มีข้อความอื่น:
-{"reply":"ข้อความของลูกค้า","interest":ตัวเลข,"mood":"อารมณ์ 1-3 คำ","thought":"สิ่งที่ลูกค้าคิดในใจจริง ๆ 1 ประโยค","status":"ongoing หรือ booked หรือ lost","send_image":true หรือ false}`;
+{"replies":["ข้อความที่ 1","ข้อความที่ 2 ถ้ามี"],"interest":ตัวเลข,"mood":"อารมณ์ 1-3 คำ","thought":"สิ่งที่ลูกค้าคิดในใจจริง ๆ 1 ประโยค","status":"ongoing หรือ booked หรือ lost","send_image":true หรือ false}`;
 }
 
 async function custTurn(c,nudge){
@@ -565,16 +582,22 @@ async function custTurn(c,nudge){
   const t0=now();
   try{
     const r=await ask(custPrompt(c,nudge),'default',c.msgs.filter(m=>m.img).slice(-3).map(m=>m.img));
-    await sleep(Math.max(0,500+Math.random()*700-(now()-t0)));
+    let parts=(Array.isArray(r.replies)?r.replies:[r.reply]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,3);
+    if(!parts.length)parts=['...'];
+    const typeMs=s=>Math.min(6000,800+s.length*55+Math.random()*600);
+    await sleep(Math.max(0,typeMs(parts[0])-(now()-t0)));
     if(!T||T.done)return;
-    const reply=String(r.reply||'').trim()||'...';
     c.interest=Math.max(0,Math.min(100,Math.round(+r.interest||c.interest)));
     c.mood=String(r.mood||'');
     const st=r.status==='lost'?'lost':(r.status==='booked'||r.status==='bought')?'booked':'ongoing';
     const sendImg=(r.send_image===true||r.send_image==='true')&&!c.imgSent;if(sendImg)c.imgSent=true;
-    c.msgs.push({who:'c',text:reply,thought:String(r.thought||''),cimg:sendImg?c.img:null,at:now()});
-    if(!c.lastC)c.lastC=now();
-    c.lastAt=now();if(cur!==c)c.unread++;
+    const deliver=m=>{c.msgs.push(m);if(!c.lastC)c.lastC=now();c.lastAt=now();if(cur!==c)c.unread++;drawList();if(cur===c)drawMsgs()};
+    if(sendImg){deliver({who:'c',text:'',cimg:c.img,pid:c.photo||null,thought:'',at:now()});await sleep(900+Math.random()*800)}
+    for(let i=0;i<parts.length;i++){
+      if(i>0)await sleep(typeMs(parts[i]));
+      if(!T||T.done)return;
+      deliver({who:'c',text:parts[i],thought:i===parts.length-1?String(r.thought||''):'',at:now()});
+    }
     if(st!=='ongoing'){c.status=st;c.lastC=0;c.endAt=now()}
   }catch(e){c.err=e.code==='not_granted'?'ระบบไม่อนุญาตคำขอนี้':e.status===429?'AI ฟรีถูกใช้ถี่เกินโควตา รอสักครู่แล้วกดลองอีกครั้ง':e.status===503?'ระบบ AI ยังไม่ได้ตั้งค่า (ต้องใส่ GEMINI_API_KEY ใน Vercel)':'ลูกค้าตอบไม่ได้ชั่วคราว'}
   c.busy=false;
@@ -658,11 +681,12 @@ function drawMsgs(){
   const c=cur;if(!c)return;
   const lim=T.sla;
   let html=`<div class="sys">${esc(c.p.full)} ทักเข้ามาทางแชตเพจ BEQ HAIR CLINIC</div>`;
-  for(const m of c.msgs){
+  let lastC=-1;c.msgs.forEach((m,k)=>{if(m.who==='c')lastC=k});
+  c.msgs.forEach((m,k)=>{
     const tm=new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-    if(m.who==='c')html+=`<div class="m c">${m.cimg&&HIMG[m.cimg]?`<img class="pic" src="${hairSVG(m.cimg)}" alt="รูปสภาพผมจากลูกค้า"><span class="cap">ภาพจำลองสภาพผมที่ลูกค้าส่งมา</span>`:''}${esc(m.text)}<small>${tm}</small></div>`;
-    else{const late=m.sec!=null&&m.sec>lim;html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}</small></div>`}
-  }
+    if(m.who==='c')html+=`<div class="m c">${cimgHTML(m,true)}${m.text?esc(m.text):''}<small>${tm}</small></div>`;
+    else{const late=m.sec!=null&&m.sec>lim,seen=k<lastC||c.busy||c.status!=='ongoing';html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}${seen?' · อ่านแล้ว':''}</small></div>`}
+  });
   if(c.status==='booked')html+=`<div class="sys">ลูกค้าตกลงนัดหมายแล้ว</div>`;
   if(c.status==='lost')html+=`<div class="sys">ลูกค้าออกจากแชตแล้ว</div>`;
   if(c.busy)html+=`<div class="typing"><i></i><i></i><i></i></div>`;
@@ -743,7 +767,7 @@ ${c.msgs.map(tline).join('\n')}
       score:Math.max(0,Math.min(100,Math.round(+r.score||0))),interest:c.interest,sla:T.sla,times,slaPct:times.length?Math.round(times.filter(x=>x<=T.sla).length*100/times.length):0,avg,
       summary:String(r.summary||''),criteria:crit,errors:arr(r.errors),strengths:arr(r.strengths),improve:arr(r.improve),
       rewrite:{customer:String(rw.customer||''),sales:String(rw.sales||''),better:String(rw.better||'')},failed:!!r.failed,
-      msgs:c.msgs.map(m=>({who:m.who,text:m.text,thought:m.thought||'',sec:m.sec??null,thumb:okThumb(m.thumb)?m.thumb:null,cimg:m.cimg||null}))});
+      msgs:c.msgs.map(m=>({who:m.who,text:m.text,thought:m.thought||'',sec:m.sec??null,thumb:okThumb(m.thumb)?m.thumb:null,cimg:m.cimg||null,pid:m.pid||null}))});
   }
   drawResult(recs,reason);
   const res=await Promise.all(recs.filter(x=>!x.failed).map(saveResult));
@@ -801,7 +825,7 @@ function drawResult(recs,reason){
 }
 function convHTML(r){
   const lim=r.sla||CFG.sla;
-  return (r.msgs||[]).map(m=>m.who==='c'?`<div class="m c">${m.cimg&&HIMG[m.cimg]?`<img class="pic" src="${hairSVG(m.cimg)}" alt="รูปสภาพผมจากลูกค้า">`:''}${esc(m.text)}</div>${m.thought?`<div class="th">ลูกค้าคิดในใจ: ${esc(m.thought)}</div>`:''}`
+  return (r.msgs||[]).map(m=>m.who==='c'?`<div class="m c">${cimgHTML(m,false)}${esc(m.text)}</div>${m.thought?`<div class="th">ลูกค้าคิดในใจ: ${esc(m.thought)}</div>`:''}`
     :`<div class="m s${m.sec!=null&&m.sec>lim?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่เซลล์ส่ง">`:''}${esc(m.text)}<small>${m.sec!=null?'ตอบใน '+fmtSec(m.sec):'ส่งต่อเนื่อง'}${m.sec!=null&&m.sec>lim?' · เกิน SLA':''}</small></div>`).join('');
 }
 
@@ -857,7 +881,7 @@ $('refresh').addEventListener('click',loadDash);
 $('fSeller').addEventListener('change',drawDash);$('fRange').addEventListener('change',drawDash);
 $('demoOff').addEventListener('click',()=>{DEMO=false;DEMOROWS=null;$('fSeller').value='';loadDash()});
 function drawDash(){
-  $('cfgWrap').hidden=false;
+  $('cfgWrap').hidden=false;if(!PHLOADED){PHLOADED=true;renderPhotos()}
   const base=DEMO?demoRows():ROWS;
   $('demoNote').style.display=DEMO?'block':'none';
   $('dSub').textContent=(DEMO?'ข้อมูลตัวอย่าง':SHARED?'รวมผลสอบของเซลล์ทุกคน':'ผลสอบในเครื่องนี้')+' · SLA ตอบแชต '+fmtSec(CFG.sla)+' ต่อข้อความ';
@@ -935,6 +959,23 @@ function openRow(id){
   const d1=$('delOne');if(d1)d1.addEventListener('click',()=>askDelete('ลบผลแชตนี้','จะลบผลสอบแชตของ '+(r.pfull||r.pname)+' ('+r.seller+') ออกจากระบบ',{id:r.id},false));
 }
 function closeOv(){$('ov').style.display='none'}
+const PCATS=['m','crown','part','diffuse','bald','prev'];
+async function renderPhotos(){
+  let list=[];try{list=(await api('/api/photos')).photos||[]}catch(e){$('phMsg').textContent='โหลดรูปไม่ได้';return}
+  $('photoCats').innerHTML=PCATS.map(k=>{const ps=list.filter(p=>p.cat===k);return `<div class="phcat"><div><b style="font-size:15px">${esc(HIMG[k])}</b><div class="lab">${ps.length?ps.length+' รูป':'ยังไม่มีรูป (ใช้ภาพวาดจำลอง)'}</div></div><div class="phs">${ps.map(p=>`<div class="ph"><img src="/api/photos?id=${encodeURIComponent(p.id)}" alt="" loading="lazy"><button class="btnD" data-delphoto="${esc(p.id)}" aria-label="ลบรูปนี้">ลบ</button></div>`).join('')}<label class="upl">+ เพิ่มรูป<input type="file" accept="image/*" multiple hidden data-upcat="${k}"></label></div></div>`}).join('');
+}
+$('photoCats').addEventListener('change',async e=>{
+  const inp=e.target.closest('input[data-upcat]');if(!inp)return;
+  const files=[...inp.files].filter(f=>/^image\//.test(f.type));inp.value='';if(!files.length)return;
+  let ok=0;$('phMsg').textContent='กำลังอัปโหลด...';
+  for(const f of files){try{await api('/api/photos',{method:'POST',admin:true,body:{cat:inp.dataset.upcat,img:await shrink(f,1024,0.8)}});ok++}catch(err){$('phMsg').textContent=err.status===401?'ต้องเข้าสู่ระบบหัวหน้าก่อน':'อัปโหลดบางรูปไม่สำเร็จ'}}
+  if(ok)$('phMsg').textContent='อัปโหลดแล้ว '+ok+' รูป';renderPhotos();
+});
+$('photoCats').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-delphoto]');if(!b)return;e.preventDefault();
+  if(!b.dataset.sure){b.dataset.sure='1';b.textContent='ยืนยันลบ';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='ลบ'}},3000);return}
+  try{await api('/api/photos?id='+encodeURIComponent(b.dataset.delphoto),{method:'DELETE',admin:true});$('phMsg').textContent='ลบรูปแล้ว';renderPhotos()}catch(err){$('phMsg').textContent='ลบไม่สำเร็จ'}
+});
 function toast(t){const n=document.createElement('div');n.className='toast';n.setAttribute('role','status');n.textContent=t;document.body.appendChild(n);setTimeout(()=>n.remove(),3500)}
 function askDelete(title,text,target,typed){
   const word='ลบทั้งหมด';
