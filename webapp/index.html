@@ -68,6 +68,8 @@ header p{margin:4px 0 0;opacity:.85;font-size:15px}
 .phs{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.ph{position:relative}.ph img{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block;background:var(--bg)}
 .ph button{position:absolute;top:-8px;right:-8px;min-height:26px;height:26px;padding:0 8px;border-radius:99px;font-size:12px}
 .ph .sx{position:static;display:block;width:100%;margin-top:4px;min-height:24px;height:24px;font-size:12px;padding:0}.ph .sx:not(.on){color:var(--bad);border-color:var(--bad)}
+.m img.pic{cursor:zoom-in}.savebtn{display:inline-block;margin:0 0 6px;padding:4px 10px;min-height:30px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+#imgv{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}#imgv[hidden]{display:none!important}#imgv img{max-width:100%;max-height:78vh;border-radius:10px;background:#fff}
 .upl{width:76px;height:76px;border:1px dashed var(--line);border-radius:10px;display:grid;place-items:center;cursor:pointer;color:var(--mute);font-size:12px;text-align:center;line-height:1.3}
 @media(max-width:600px){.phcat{grid-template-columns:minmax(0,1fr)}}
 .cfg .nums{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0 12px}.cfg .nums input{width:140px;display:block;margin-top:4px}
@@ -309,6 +311,7 @@ table.t tbody tr.click{cursor:pointer}table.t tbody tr.click:hover{background:va
 }
 </style>
 
+<div id="imgv" role="dialog" aria-modal="true" aria-label="ดูรูป" hidden><img id="imgvImg" alt="รูปที่ลูกค้าส่งมา"><div class="row" style="justify-content:center;gap:10px;margin-top:12px"><button class="btn" id="imgvSave">⤓ บันทึกรูป</button><button class="btn2" id="imgvClose">ปิด</button></div><p class="lab" style="color:#ddd;text-align:center;margin:8px 0 0">บนมือถือกดค้างที่รูปเพื่อบันทึกลงเครื่องได้ด้วย</p></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -693,7 +696,7 @@ function drawMsgs(){
   let lastC=-1;c.msgs.forEach((m,k)=>{if(m.who==='c')lastC=k});
   c.msgs.forEach((m,k)=>{
     const tm=new Date(m.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});
-    if(m.who==='c')html+=`<div class="m c">${cimgHTML(m,true)}${m.text?esc(m.text):''}<small>${tm}</small></div>`;
+    if(m.who==='c')html+=`<div class="m c">${cimgHTML(m,true)}${(m.pid||m.cimg)?`<button class="savebtn" data-saveimg="${k}">⤓ บันทึกรูป</button>`:''}${m.text?esc(m.text):''}<small>${tm}</small></div>`;
     else{const late=m.sec!=null&&m.sec>lim,seen=k<lastC||c.busy||c.status!=='ongoing';html+=`<div class="m s${late?' late':''}">${okThumb(m.thumb)?`<img class="pic" src="${m.thumb}" alt="รูปที่ส่ง">`:''}${esc(m.text)}<small>${tm}${m.sec!=null?' · ตอบใน '+fmtSec(m.sec):''}${late?' · เกิน SLA':''}${seen?' · อ่านแล้ว':''}</small></div>`}
   });
   if(c.status==='booked')html+=`<div class="sys">ลูกค้าตกลงนัดหมายแล้ว</div>`;
@@ -705,6 +708,29 @@ function drawMsgs(){
   $('txt').placeholder=ok?(TOUCH?'พิมพ์ข้อความตอบลูกค้า...':'พิมพ์ข้อความตอบลูกค้า... (Enter ส่ง, Shift+Enter ขึ้นบรรทัด)'):'แชตนี้ปิดแล้ว';
 }
 $('msgs').addEventListener('click',e=>{if(e.target.closest('[data-retry]')&&cur){cur.err='';custTurn(cur)}});
+let imgvName='รูปลูกค้า';
+function openImg(src,name){imgvName=name||'รูปลูกค้า';$('imgvImg').src=src;$('imgv').hidden=false;$('imgvSave').focus()}
+function closeImg(){$('imgv').hidden=true;$('imgvImg').removeAttribute('src')}
+async function saveImg(src,name){
+  const fname=(name||'รูปลูกค้า').replace(/[^\p{L}\p{M}\p{N} _-]+/gu,'').trim().replace(/\s+/g,'-')||'photo';
+  try{let blob,ext='jpg';
+    if(src.startsWith('data:image/svg')){
+      const im=new Image();im.src=src;await im.decode();const cv=document.createElement('canvas');cv.width=480;cv.height=500;cv.getContext('2d').drawImage(im,0,0,480,500);
+      blob=await new Promise(r=>cv.toBlob(r,'image/png'));ext='png';
+    }else{const r=await fetch(src);if(!r.ok)throw 0;blob=await r.blob();ext=/png/.test(blob.type)?'png':/webp/.test(blob.type)?'webp':'jpg'}
+    const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+    toast('บันทึกรูปแล้ว');
+  }catch(err){toast('บันทึกไม่สำเร็จ ลองกดค้างที่รูปแล้วเลือกบันทึก')}
+}
+$('msgs').addEventListener('click',e=>{
+  const sb=e.target.closest('[data-saveimg]');
+  if(sb&&cur){const m=cur.msgs[+sb.dataset.saveimg];if(!m)return;const src=m.pid?'/api/photos?id='+encodeURIComponent(m.pid):hairSVG(m.cimg);saveImg(src,'รูปลูกค้า '+cur.p.full);return}
+  const im=e.target.closest('img.pic');if(im)openImg(im.getAttribute('src'),cur?'รูปลูกค้า '+cur.p.full:'');
+});
+$('imgvSave').addEventListener('click',()=>saveImg($('imgvImg').getAttribute('src'),imgvName));
+$('imgvClose').addEventListener('click',closeImg);
+$('imgv').addEventListener('click',e=>{if(e.target.id==='imgv')closeImg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('imgv').hidden)closeImg()});
 
 function send(extra){
   const c=cur;if(!c||!T||T.done||c.status!=='ongoing')return;
