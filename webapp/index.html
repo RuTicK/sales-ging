@@ -537,7 +537,7 @@ $('startBtn').addEventListener('click',async()=>{
   const base=n>1?Math.max(45,Math.min(130,CFG.min*60*0.45/(n-1))):0,gaps=[0];for(let i=1;i<n;i++)gaps.push(gaps[i-1]+Math.round(base*(0.6+Math.random()*0.8)));
   T={seller,info,sla:CFG.sla,start:now(),end:now()+CFG.min*60000,session:'s'+now()+Math.random().toString(36).slice(2,6),done:false,
     chats:pool.slice(0,n).map((p,i)=>({id:'c'+i,p,d:DIFFS[Math.floor(Math.random()*DIFFS.length)],arrive:gaps[i]*1000,status:'pending',msgs:[],interest:0,mood:'',lastC:0,times:[],busy:false,again:false,tmr:0,nudges:0,unread:0,lastAt:0,err:''}))};
-  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];{const pi=PIMG[c.p.id]||'diffuse';c.img=Array.isArray(pi)?pi[Math.floor(Math.random()*pi.length)]:pi}c.pace={rush:0.55,student:0.8,angry:0.8,elder:1.6,shy:1.2}[c.p.id]||1;c.seenAt=0;c.imgSent=false;const sx=/^หญิง/.test(c.p.g||'')?'f':'m',same=PHOTOS.filter(x=>x.cat===c.img&&x.sex===sx),ps=same.length?same:PHOTOS.filter(x=>x.cat===c.img&&!x.sex);c.photo=ps.length?ps[Math.floor(Math.random()*ps.length)].id:null}
+  for(const c of T.chats){c.interest=Math.max(5,Math.min(90,c.p.start+c.d.start));c.know=PKNOW[c.p.id]||['expert','some','novice'][Math.floor(Math.random()*3)];{const pi=PIMG[c.p.id]||'diffuse';c.img=Array.isArray(pi)?pi[Math.floor(Math.random()*pi.length)]:pi}c.pace={rush:0.55,student:0.8,angry:0.8,elder:1.6,shy:1.2}[c.p.id]||1;c.seenAt=0;c.imgSent=false;c.nudgeJit=Math.round((15+Math.random()*45)*1000*(c.pace||1));const sx=/^หญิง/.test(c.p.g||'')?'f':'m',same=PHOTOS.filter(x=>x.cat===c.img&&x.sex===sx),ps=same.length?same:PHOTOS.filter(x=>x.cat===c.img&&!x.sex);c.photo=ps.length?ps[Math.floor(Math.random()*ps.length)].id:null}
   if(T.chats.length>=2)for(const need of ['expert','novice']){
     if(T.chats.some(c=>c.know===need))continue;
     const free=T.chats.filter(c=>!PKNOW[c.p.id]&&(c.know==='some'||T.chats.filter(x=>x.know===c.know).length>1));
@@ -568,7 +568,8 @@ ${T.info}
 - คุณคือคนไทยจริง ๆ ที่พิมพ์แชตจากมือถือ ไม่ใช่ AI ไม่ใช่พนักงาน และไม่ใช่นักเขียน พิมพ์ภาษาพูดแบบแชตจริง: สั้น ไม่เป็นทางการ อาจพิมพ์ผิดหรือไม่เว้นวรรคบ้าง ไม่ขอบคุณหรือชมเซลล์ทุกครั้ง ไม่สรุปหรือทวนสิ่งที่เซลล์พูด ไม่ทำเป็นข้อ ๆ ไม่ใช้ภาษาสวยหรู ไม่จำเป็นต้องตอบครบทุกประเด็น บางทีถามเรื่องที่คนจริงสงสัย เช่น จอดรถได้ไหม ใกล้ BTS ไหม จ่ายบัตรได้ไหม ผ่อนได้ไหม ต้องหยุดงานกี่วัน
 - สไตล์การพิมพ์ของคุณ: ${c.p.style||'พิมพ์แบบแชตทั่วไป'}
 - คุยแบบคนจริง: ถามทีละเรื่อง ไม่ยิงหลายคำถามพร้อมกัน บางครั้งตอบแค่ "ครับ" "อ๋อ" "โอเค" "อืม..." หรือ "แล้ว...?" ได้ ไม่ต้องมีคำถามใหม่ทุกครั้ง ถ้าเซลล์ส่งมาหลายข้อความ ให้ตอบเรื่องที่คุณสนใจที่สุด ไม่ต้องตอบครบทุกประโยค ถ้าเซลล์ถามคำถาม ให้ตอบคำถามนั้นก่อน
-- แบ่งเป็นข้อความ (bubble) สั้น ๆ 1-3 ข้อความ แบบคนพิมพ์ส่งทีละท่อน ส่วนใหญ่ 1-2 ข้อความ อีโมจิไม่ต้องใส่ทุกครั้ง
+- ส่วนใหญ่ส่งแค่ 1 ข้อความสั้น ๆ แล้วรอเซลล์ตอบ เหมือนคนที่พิมพ์แชตไปด้วยทำอย่างอื่นไปด้วย บางครั้งแยกเป็น 2 ข้อความ (bubble) ได้ ส่ง 3 ข้อความเฉพาะตอนอารมณ์เสียหรือตื่นเต้นมาก อีโมจิไม่ต้องใส่ทุกครั้ง
+- ห้ามถามคำถามใหม่ซ้อนถ้าคำถามก่อนหน้ายังไม่ได้คำตอบ ให้รอหรือทวงเรื่องเดิม
 - อยู่ในบทบาทตลอด ห้ามบอกว่าเป็น AI ห้ามช่วยหรือสอนเซลล์
 - ปรับระดับความสนใจ (0-100) จากคำตอบล่าสุดของเซลล์: ตอบตรงคำถาม ถามอาการและความต้องการ เห็นใจ ให้ข้อมูลตรงกับข้อมูลคลินิก จัดการข้อกังวลได้ ชวนให้แพทย์ประเมิน = เพิ่ม; ตอบไม่ตรง ข้อมูลผิด สัญญาผลลัพธ์เกินจริงหรือรับประกัน 100% วินิจฉัยแทนแพทย์ ว่าคลินิกอื่น ไม่สุภาพ ยัดเยียด ตอบยาวไม่เข้ากับบุคลิก ตอบช้า = ลด เปลี่ยนครั้งละไม่เกิน 20
 - ${PRICE_RULE} ถ้าเซลล์ลดราคาหรือให้ข้อเสนอพิเศษ ให้ตอบสนองแบบลูกค้าจริงตามบุคลิก เช่น ดีใจ ลังเล ขอต่อเพิ่ม หรือถามว่าโปรนี้ถึงเมื่อไหร่ ห้ามทักว่าราคาไม่ตรงป้าย และไม่ต้องตกลงทันทีแค่เพราะได้ส่วนลด ถ้าความกังวลหลักยังไม่ถูกแก้ ส่วนเรื่องที่ข้อมูลคลินิกยังเว้นว่างไว้ในวงเล็บเหลี่ยม อย่าถือว่าเซลล์ผิดเพราะตัวเลข แต่ถ้าเซลล์ตอบแบบเดาหรือสัญญาเกินจริงให้ลดความเชื่อใจ ถ้าเซลล์บอกว่าจะเช็กให้หรือให้แพทย์ประเมิน ถือว่าโอเค
@@ -595,7 +596,7 @@ async function custTurn(c,nudge){
   const t0=now();
   try{
     const r=await ask(custPrompt(c,nudge),'default',c.msgs.filter(m=>m.img).slice(-3).map(m=>m.img));
-    let parts=(Array.isArray(r.replies)?r.replies:[r.reply]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,3);
+    let parts=(Array.isArray(r.replies)?r.replies:[r.reply]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,c.p.id==='angry'?3:2);
     if(!parts.length)parts=['...'];
     const typeMs=s=>Math.min(12000,(1000+s.length*110+Math.random()*1500)*(c.pace||1));
     await sleep(Math.max(0,typeMs(parts[0])-(now()-t0)));
@@ -604,12 +605,12 @@ async function custTurn(c,nudge){
     c.mood=String(r.mood||'');
     const st=r.status==='lost'?'lost':(r.status==='booked'||r.status==='bought')?'booked':'ongoing';
     const sendImg=(r.send_image===true||r.send_image==='true')&&!c.imgSent;if(sendImg)c.imgSent=true;
-    const deliver=m=>{c.msgs.push(m);if(!c.lastC)c.lastC=now();c.lastAt=now();if(cur!==c)c.unread++;drawList();if(cur===c)drawMsgs()};
+    const deliver=(m,last)=>{c.msgs.push(m);if(last&&!c.lastC)c.lastC=now();c.lastAt=now();if(cur!==c)c.unread++;drawList();if(cur===c)drawMsgs()};
     if(sendImg){deliver({who:'c',text:'',cimg:c.img,pid:c.photo||null,thought:'',at:now()});await sleep(900+Math.random()*800)}
     for(let i=0;i<parts.length;i++){
       if(i>0)await sleep(typeMs(parts[i]));
       if(!T||T.done)return;
-      deliver({who:'c',text:parts[i],thought:i===parts.length-1?String(r.thought||''):'',at:now()});
+      deliver({who:'c',text:parts[i],thought:i===parts.length-1?String(r.thought||''):'',at:now()},i===parts.length-1);
     }
     if(st!=='ongoing'){c.status=st;c.lastC=0;c.endAt=now()}
   }catch(e){c.err=e.code==='not_granted'?'ระบบไม่อนุญาตคำขอนี้':e.status===429?'AI ฟรีถูกใช้ถี่เกินโควตา รอสักครู่แล้วกดลองอีกครั้ง':e.status===503?'ระบบ AI ยังไม่ได้ตั้งค่า (ต้องใส่ GEMINI_API_KEY ใน Vercel)':'ลูกค้าตอบไม่ได้ชั่วคราว'}
@@ -619,12 +620,13 @@ async function custTurn(c,nudge){
   checkAllDone();
 }
 
+function sellerTyping(c){return cur===c&&$('txt').value.trim()&&now()-lastKey<8000}
 function tick(){
   if(!T||T.done)return;
   const t=now();
   for(const c of T.chats){
     if(c.status==='pending'&&t-T.start>=c.arrive){c.status='ongoing';c.lastAt=t;custTurn(c)}
-    if(c.status==='ongoing'&&!c.busy&&c.lastC&&c.nudges<2&&t-c.lastC>T.sla*1000*(c.nudges+1)){c.nudges++;c.nudgeTotal=(c.nudgeTotal||0)+1;custTurn(c,true)}
+    if(c.status==='ongoing'&&!c.busy&&c.lastC&&c.nudges<2&&!sellerTyping(c)&&t-c.lastC>T.sla*1000*(c.nudges+1)+(c.nudgeJit||0)){c.nudges++;c.nudgeTotal=(c.nudgeTotal||0)+1;custTurn(c,true)}
   }
   const left=(T.end-t)/1000;
   $('clock').textContent=mmss(left);$('clock').classList.toggle('low',left<120);
